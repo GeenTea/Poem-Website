@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
 import { PrismaClient, type User } from 'generated/prisma/client';
+import { tags } from './seed-tags';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -10,43 +11,6 @@ const prisma = new PrismaClient({ adapter });
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
 // ---------- Данные ----------
-
-const tags = [
-  { slug: 'romance', name: 'Romance' },
-  { slug: 'loneliness', name: 'Loneliness' },
-  { slug: 'nature', name: 'Nature' },
-  { slug: 'philosophy', name: 'Philosophy' },
-  { slug: 'nostalgia', name: 'Nostalgia' },
-  { slug: 'war', name: 'War' },
-  { slug: 'city', name: 'City' },
-  { slug: 'memory', name: 'Memory' },
-  { slug: 'home', name: 'Home' },
-  { slug: 'family', name: 'Family' },
-  { slug: 'childhood', name: 'Childhood' },
-  { slug: 'friendship', name: 'Friendship' },
-  { slug: 'hope', name: 'Hope' },
-  { slug: 'grief', name: 'Grief' },
-  { slug: 'faith', name: 'Faith' },
-  { slug: 'freedom', name: 'Freedom' },
-  { slug: 'dreams', name: 'Dreams' },
-  { slug: 'time', name: 'Time' },
-  { slug: 'silence', name: 'Silence' },
-  { slug: 'music', name: 'Music' },
-  { slug: 'travel', name: 'Travel' },
-  { slug: 'letters', name: 'Letters' },
-  { slug: 'insomnia', name: 'Insomnia' },
-  // Время суток, погода, времена года
-  { slug: 'night', name: 'Night' },
-  { slug: 'morning', name: 'Morning' },
-  { slug: 'rain', name: 'Rain' },
-  { slug: 'sea', name: 'Sea' },
-  { slug: 'spring', name: 'Spring' },
-  { slug: 'autumn', name: 'Autumn' },
-  { slug: 'winter', name: 'Winter' },
-  // Формы
-  { slug: 'haiku', name: 'Haiku' },
-  { slug: 'free-verse', name: 'Free verse' },
-];
 
 const users = [
   { username: 'mira', email: 'mira@test.dev', displayName: 'Мира Вале', bio: 'Пишу о доме и тех, кто в нём был.' },
