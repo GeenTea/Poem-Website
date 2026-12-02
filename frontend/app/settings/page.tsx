@@ -55,7 +55,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                 replace
                 scroll={false}
                 className={`focus-ring relative block border border-[var(--glass-border)] px-5 py-3.5 text-sm font-medium
-                  backdrop-blur-xl transition-colors
+                  backdrop-blur-xl touch:backdrop-blur-none transition-colors
                   rounded-t-xl md:rounded-l-xl md:rounded-tr-none md:text-right
                   ${
                     isActive

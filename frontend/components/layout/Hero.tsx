@@ -6,7 +6,7 @@ export function Hero() {
     <div
       className={cn(
         "rounded-[1.56rem] border border-leaf bg-sand",
-        "shadow-[0_0.25rem_0.25rem_rgba(0,0,0,0.25)] backdrop-blur-[2px]",
+        "shadow-[0_0.25rem_0.25rem_rgba(0,0,0,0.25)]",
         "relative flex w-full flex-col",
         "px-6 pt-6 pb-5 mb-10 transition-shadow hover:shadow-[0_0.5rem_1.25rem_rgba(90,72,40,0.18)]",
       )}
@@ -23,7 +23,7 @@ export function Hero() {
         href="/poems/new"
         className={cn(
           "self-start relative z-10 mt-5 inline-flex h-9 min-w-[6.06rem] items-center justify-center px-3",
-          "border border-leaf bg-cream rounded-4xl text-xs text-leaf-deep backdrop-blur-[2px]",
+          "border border-leaf bg-cream rounded-4xl text-xs text-leaf-deep",
           "transition-colors hover:bg-leaf/15 focus-ring",
         )}
       >

@@ -10,7 +10,7 @@ export function GlassCard({ as: Tag = "div", className, ...props }: GlassCardPro
     <Tag
       className={cn(
         "rounded-[1.56rem] border border-leaf bg-sand",
-        "shadow-[0_0.25rem_0.25rem_rgba(0,0,0,0.25)] backdrop-blur-[2px]",
+        "shadow-[0_0.25rem_0.25rem_rgba(0,0,0,0.25)]",
         className,
       )}
       {...props}

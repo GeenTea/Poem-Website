@@ -6,6 +6,8 @@ import { LogoutButton } from "./Logoutbutton"
 import Link from "next/link"
 import { resolveAvatarUrl } from "@/lib/utils"
 import Sidebar from "@/components/layout/Sidebar"
+import { BellIcon } from "./icons"
+import { formatUnread, useUnreadCount } from "@/components/notifications/useUnreadCount"
 
 function getInitials(name: string) {
 return name
@@ -16,43 +18,73 @@ return name
     .join("");
 }
 
+/**
+ * Колокольчик + аватар. Счётчик непрочитанных один на оба, поэтому они в одном компоненте:
+ * - ПК (md и шире): колокольчик с числом рядом с аватаром;
+ * - телефон: колокольчика нет, о непрочитанных говорит красная точка на аватаре,
+ *   а пункт «Notifications» с числом — в боковом меню (Sidebar).
+ */
 export function UserMenu({ user }: { user: User }){
-    const [isOpen, setIsOpen] = useState(false) 
+    const [isOpen, setIsOpen] = useState(false)
+    const unread = useUnreadCount()
 
-    
-
+    const bellLabel = unread > 0 ? `Notifications (${unread} unread)` : "Notifications"
 
     return(
-        <div className="relative">
-            <button
-                type="button"
-                onClick={() => setIsOpen(prev => !prev)}
-                aria-expanded={isOpen}
-                aria-haspopup="menu"
-                className="focus-ring rounded-full"
+        <div className="flex items-center gap-3">
+            <Link
+              href="/notifications"
+              aria-label={bellLabel}
+              title={bellLabel}
+              className="glass-pill focus-ring relative hidden size-10 place-items-center rounded-full text-[var(--ink)] md:grid"
             >
-                {user.avatarUrl ? (
-                  <img
-                    src={resolveAvatarUrl(user.avatarUrl) ?? undefined}
-                    alt=""
-                    className="size-9 rounded-full object-cover ring-1 ring-[var(--glass-border)]"
-                  />
-                ) : (
-                  <span className="grid size-9 place-items-center rounded-full bg-[var(--avatar-bg)] text-xs font-medium text-[var(--ink)] ring-1 ring-[var(--glass-border)]">
-                    {getInitials(user.displayName ?? user.username)}
-                  </span>
-                )}
-            </button>
+              <BellIcon className="size-[18px]" />
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-[11px] font-semibold leading-5 text-[var(--accent-ink)]">
+                  {formatUnread(unread)}
+                </span>
+              )}
+            </Link>
 
+            <div className="relative">
+                <button
+                    type="button"
+                    onClick={() => setIsOpen(prev => !prev)}
+                    aria-expanded={isOpen}
+                    aria-haspopup="menu"
+                    aria-label="Account menu"
+                    className="focus-ring relative block rounded-full"
+                >
+                    {/* size-10 — как у остальных кнопок шапки */}
+                    {user.avatarUrl ? (
+                      <img
+                        src={resolveAvatarUrl(user.avatarUrl) ?? undefined}
+                        alt=""
+                        className="size-10 rounded-full object-cover ring-1 ring-[var(--glass-border)]"
+                      />
+                    ) : (
+                      <span className="grid size-10 place-items-center rounded-full bg-[var(--avatar-bg)] text-xs font-medium text-[var(--ink)] ring-1 ring-[var(--glass-border)]">
+                        {getInitials(user.displayName ?? user.username)}
+                      </span>
+                    )}
 
-            {isOpen && <Panel />}
-            <Sidebar user={user} open={isOpen} onClose={() => setIsOpen(false)} />
+                    {/* Только на телефоне: красная точка — есть непрочитанные уведомления */}
+                    {unread > 0 && (
+                      <span className="absolute -left-0.5 -top-0.5 size-3 rounded-full bg-[var(--accent)] ring-2 ring-[var(--cream)] md:hidden">
+                        <span className="sr-only">{`${unread} unread notifications`}</span>
+                      </span>
+                    )}
+                </button>
+
+                {isOpen && <Panel />}
+                <Sidebar user={user} unread={unread} open={isOpen} onClose={() => setIsOpen(false)} />
+            </div>
         </div>
 
     )
 }
 
-/* User Panel */
+/* User Panel (ПК) */
 
 function Panel(){
   return (

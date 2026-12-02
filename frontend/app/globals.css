@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Телефоны и планшеты: узкий экран или сенсорный ввод. Здесь отключаем дорогое размытие
+   (backdrop-filter) — слабые телефоны пересчитывают его в каждом кадре прокрутки. */
+@custom-variant touch {
+  @media (max-width: 767px) {
+    @slot;
+  }
+  @media (pointer: coarse) {
+    @slot;
+  }
+}
+
 :root {
   color-scheme: light;
 
@@ -143,6 +154,12 @@ body {
   box-shadow: var(--shadow-glass), var(--glass-highlight);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
+
+  /* Шапка висит над прокручиваемой страницей — размытие оставляем, но полегче */
+  @variant touch {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
 }
 
 /* Круглая кнопка поиска и пилюля Write */
@@ -152,6 +169,10 @@ body {
   box-shadow: var(--glass-highlight);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   backdrop-filter: blur(12px) saturate(150%);
+  @variant touch {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   transition: background-color 0.18s ease, border-color 0.18s ease;
 
   &:hover {
@@ -180,6 +201,12 @@ body {
   box-shadow: var(--shadow-glass), var(--glass-highlight);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
+
+  /* Карточки лежат на неподвижном фоне — без размытия на телефоне выглядят так же */
+  @variant touch {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* backdrop-filter не поддерживается — делаем фон плотнее */
@@ -200,6 +227,11 @@ body {
   box-shadow: var(--panel-shadow), var(--glass-highlight);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
+  /* Фон панели и так почти непрозрачный */
+  @variant touch {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Текст стиха: размер из настройки «Poem text size» */
@@ -222,6 +254,12 @@ dialog.modal::backdrop {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   animation: modal-fade 0.2s ease-out;
+
+  /* На телефоне только затемнение: размывать всю страницу слишком дорого */
+  @variant touch {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Само окно плавно «всплывает» */

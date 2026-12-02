@@ -14,7 +14,13 @@ export function HeaderSearch() {
   }, [open]);
 
   return (
-    <Form action="/search" role="search" className="relative flex items-center">
+    <Form
+      action="/search"
+      role="search"
+      // data-open читает шапка (Header.tsx): на телефоне прячет остальные элементы
+      data-open={open ? "" : undefined}
+      className={cn("relative flex items-center", open && "max-sm:flex-1")}
+    >
       <label htmlFor="header-search" className="sr-only">
         Search poems
       </label>
@@ -37,8 +43,9 @@ export function HeaderSearch() {
           "glass-pill focus-ring h-10 rounded-full text-sm text-[var(--ink)]",
           "placeholder:text-[var(--ink-muted)] outline-none",
           "transition-all duration-300 ease-out",
+          // На телефоне открытое поле — на всю ширину шапки, на ПК — фиксированной ширины
           open
-            ? "w-44 pl-4 pr-11 opacity-100 sm:w-60"
+            ? "w-full pl-4 pr-11 opacity-100 sm:w-60"
             : "pointer-events-none w-10 opacity-0",
         )}
       />
