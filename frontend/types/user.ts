@@ -34,3 +34,11 @@ export interface AuthorProfile {
     following: number
   }
 }
+
+/** Человек в списке подписчиков / подписок — ответ `GET /users/:id/followers` и `/following` */
+export interface FollowUser {
+  id: string
+  username: string
+  displayName: string | null
+  avatarUrl: string | null
+}

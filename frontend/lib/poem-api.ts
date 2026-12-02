@@ -1,7 +1,7 @@
 // Серверные запросы к NestJS (Server Components). В браузере не используется —
 // для изменений из браузера есть lib/poems-client-api.ts.
 import type { PoemStatus } from "@/types/poem";
-import type { AuthorProfile } from "@/types/user";
+import type { AuthorProfile, FollowUser } from "@/types/user";
 
 export interface PoemDto {
   id: string;
@@ -110,6 +110,14 @@ export async function fetchAuthorProfile(username: string) {
   const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
   if (!res.ok) throw new ApiError(res.status, `API ${path} response ${res.status}`);
   return res.json() as Promise<AuthorProfile>;
+}
+
+/** Подписчики (followers) или подписки (following) пользователя. Без кэша: меняются после каждой подписки */
+export async function fetchFollowList(userId: string, kind: "followers" | "following") {
+  const path = `/users/${encodeURIComponent(userId)}/${kind}`;
+  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+  if (!res.ok) throw new ApiError(res.status, `API ${path} response ${res.status}`);
+  return res.json() as Promise<FollowUser[]>;
 }
 
 /** Подписан ли текущий пользователь на автора */

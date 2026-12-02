@@ -1,8 +1,9 @@
 import type { Poem, Tag } from "@/types/poem";
-import type { AuthorProfile } from "@/types/user";
+import type { AuthorProfile, FollowUser } from "@/types/user";
 import {
   ApiError,
   fetchAuthorProfile,
+  fetchFollowList,
   fetchIsFollowing,
   fetchIsLiked,
   fetchMyPoems,
@@ -90,6 +91,26 @@ export async function getAllTags(): Promise<Tag[]> {
 /** Профиль автора по username. Нет такого → ApiError 404 */
 export function getAuthorProfile(username: string): Promise<AuthorProfile> {
   return fetchAuthorProfile(username);
+}
+
+export type FollowListKind = "followers" | "following";
+
+/** Подписчики или подписки пользователя (новые сверху) */
+export function getFollowList(userId: string, kind: FollowListKind): Promise<FollowUser[]> {
+  return fetchFollowList(userId, kind);
+}
+
+/**
+ * id всех, на кого подписан зритель. Нужен, чтобы в списке у каждого человека кнопка
+ * сразу показывала Follow или Following — один запрос вместо отдельного на каждого.
+ */
+export async function getViewerFollowingIds(viewerId: string): Promise<Set<string>> {
+  try {
+    const list = await fetchFollowList(viewerId, "following");
+    return new Set(list.map((u) => u.id));
+  } catch {
+    return new Set(); // не получилось — кнопки просто покажут Follow
+  }
 }
 
 /** Подписан ли текущий пользователь на автора. Гость или ошибка → false */

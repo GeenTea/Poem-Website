@@ -52,10 +52,11 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
     new Date(profile.createdAt),
   );
 
-  const stats = [
+  // href — плитка ведёт на список (у Poems списка нет: стихи и так ниже на странице)
+  const stats: { label: string; value: number; href?: string }[] = [
     { label: "Poems", value: profile.stats.poems },
-    { label: "Followers", value: profile.stats.followers },
-    { label: "Following", value: profile.stats.following },
+    { label: "Followers", value: profile.stats.followers, href: `/authors/${profile.username}/followers` },
+    { label: "Following", value: profile.stats.following, href: `/authors/${profile.username}/following` },
   ];
 
   return (
@@ -108,12 +109,28 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
           {stats.map((s) => (
             <div
               key={s.label}
-              className="rounded-2xl border border-[var(--glass-border)] bg-surface px-4 py-3 shadow-[var(--glass-highlight)] sm:px-5 sm:py-4"
+              className={`relative rounded-2xl border border-[var(--glass-border)] bg-surface px-4 py-3 shadow-[var(--glass-highlight)] sm:px-5 sm:py-4 ${
+                s.href ? "transition-colors hover:border-[var(--glass-border-strong)] hover:bg-[var(--glass-hover)]" : ""
+              }`}
             >
               <dt className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">
                 {s.label}
               </dt>
-              <dd className="mt-1 font-serif text-2xl text-ink">{formatCount(s.value)}</dd>
+              <dd className="mt-1 font-serif text-2xl text-ink">
+                {s.href ? (
+                  // «Растянутая» ссылка: after:absolute inset-0 накрывает всю плитку,
+                  // поэтому кликабельна плитка целиком, а разметка <dt>/<dd> остаётся правильной
+                  <Link
+                    href={s.href}
+                    aria-label={`${formatCount(s.value)} ${s.label.toLowerCase()} — show list`}
+                    className="focus-ring rounded after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+                  >
+                    {formatCount(s.value)}
+                  </Link>
+                ) : (
+                  formatCount(s.value)
+                )}
+              </dd>
             </div>
           ))}
         </dl>
