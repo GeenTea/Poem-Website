@@ -2,16 +2,16 @@ import { Transform } from 'class-transformer';
 import { IsIn, IsString, IsNotEmpty, MaxLength } from 'class-validator';
 import { ReportType } from 'generated/prisma/client';
 
-// На что можно пожаловаться сейчас. USER добавим, когда будет страница пользователя.
-export const REPORTABLE_TYPES = [ReportType.COMMENT, ReportType.POEM] as const;
+// На что можно пожаловаться: комментарий, стих или сам пользователь
+export const REPORTABLE_TYPES = [ReportType.COMMENT, ReportType.POEM, ReportType.USER] as const;
 export type ReportableType = (typeof REPORTABLE_TYPES)[number];
 
 export class CreateReportDto {
-    // Что именно: комментарий или стих
+    // Что именно: комментарий, стих или пользователь
     @IsIn(REPORTABLE_TYPES)
     type!: ReportableType;
 
-    // id комментария или стиха (в зависимости от type)
+    // id комментария, стиха или пользователя (в зависимости от type)
     @IsString()
     @IsNotEmpty()
     targetId!: string;

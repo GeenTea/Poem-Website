@@ -20,7 +20,13 @@ export interface AppNotification {
   };
   poem: { id: string; title: string } | null;
   comment: { id: string; content: string; poemId: string } | null;
-  report: { id: string; reason: string; type: "COMMENT" | "POEM" | "USER" } | null;
+  report: {
+    id: string;
+    reason: string;
+    type: "COMMENT" | "POEM" | "USER";
+    /** На кого жалоба (автор комментария/стиха или сам пользователь) */
+    targetUser: { username: string; displayName: string | null };
+  } | null;
 }
 
 export interface NotificationPage {

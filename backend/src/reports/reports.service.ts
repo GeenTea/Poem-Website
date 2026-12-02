@@ -22,10 +22,17 @@ const REPORT_INCLUDE = {
 
 // Цель жалобы, найденная по type + targetId
 interface ReportTarget {
-    authorId: string;          // автор комментария/стиха → targetUserId
-    poemId: string;            // стих (для жалобы на комментарий — стих, под которым он)
+    authorId: string;          // автор комментария/стиха или сам пользователь → targetUserId
+    poemId: string | null;     // стих (для жалобы на комментарий — стих, под которым он); у USER — нет
     commentId: string | null;  // только для жалобы на комментарий
 }
+
+// Текст ошибки «на своё жаловаться нельзя» для каждого типа
+const OWN_TARGET_MESSAGE = {
+    COMMENT: 'You cannot report your own comment',
+    POEM: 'You cannot report your own poem',
+    USER: 'You cannot report yourself',
+} as const;
 
 @Injectable()
 export class ReportsService {
@@ -37,9 +44,7 @@ export class ReportsService {
         const target = await this.findTarget(dto);
 
         if (target.authorId === reporterId) {
-            throw new BadRequestException(
-                dto.type === 'POEM' ? 'You cannot report your own poem' : 'You cannot report your own comment',
-            );
+            throw new BadRequestException(OWN_TARGET_MESSAGE[dto.type]);
         }
 
         // Повтор жалобы на стих проверяем здесь: уникальный индекс [reporterId, poemId]
@@ -51,6 +56,16 @@ export class ReportsService {
                 select: { id: true },
             });
             if (existing) throw new ConflictException('You have already reported this poem');
+        }
+
+        // Повтор жалобы на пользователя — так же: [reporterId, targetUserId] не уникален,
+        // ведь на одного автора можно жаловаться за разные стихи и комментарии
+        if (dto.type === 'USER') {
+            const existing = await this.prisma.report.findFirst({
+                where: { type: 'USER', reporterId, targetUserId: target.authorId },
+                select: { id: true },
+            });
+            if (existing) throw new ConflictException('You have already reported this user');
         }
 
         try {
@@ -128,6 +143,18 @@ export class ReportsService {
                 throw new NotFoundException(`Comment with id ${dto.targetId} not found`);
             }
             return { authorId: comment.authorId, poemId: comment.poemId, commentId: dto.targetId };
+        }
+
+        // USER: targetId — id пользователя; ни стиха, ни комментария у такой жалобы нет
+        if (dto.type === 'USER') {
+            const user = await this.prisma.user.findUnique({
+                where: { id: dto.targetId },
+                select: { id: true },
+            });
+            if (!user) {
+                throw new NotFoundException(`User with id ${dto.targetId} not found`);
+            }
+            return { authorId: user.id, poemId: null, commentId: null };
         }
 
         // POEM: жаловаться можно только на опубликованный стих (черновики никто не видит)

@@ -1,6 +1,6 @@
 // Клиентский API жалоб (браузер). Токен добавляет прокси app/api/[...path].
 
-export type ReportableType = "COMMENT" | "POEM";
+export type ReportableType = "COMMENT" | "POEM" | "USER";
 
 export const REPORT_MAX_LENGTH = 1000; // как @MaxLength в CreateReportDto
 

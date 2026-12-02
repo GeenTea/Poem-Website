@@ -48,7 +48,14 @@ function describe(n: AppNotification): { text: string; href: string } {
     case "REPORT_CREATED":
       // Это уведомление получают только модераторы и админы (см. notifyModerators на бэкенде)
       // Имя не пишем — разметка сама ставит его перед текстом: «eli reported a note on “...”».
-      // n.report?.type — на что жалоба: на сам стих или на комментарий под ним.
+      // n.report?.type — на что жалоба: на пользователя, на стих или на комментарий под ним.
+      if (n.report?.type === "USER") {
+        const target = n.report.targetUser;
+        return {
+          text: `reported the user ${target.displayName || target.username} (@${target.username})`,
+          href: `/authors/${target.username}`,
+        };
+      }
       if (n.report?.type === "POEM") {
         return { text: `reported the poem ${title}`, href: poemHref };
       }

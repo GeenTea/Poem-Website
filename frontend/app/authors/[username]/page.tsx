@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/poem-api";
 import { Avatar } from "@/components/ui/Avatar";
 import { PoemCard } from "@/components/poems/PoemCard";
 import { FollowButton } from "@/components/authors/FollowButton";
+import { ReportUserMenu } from "@/components/authors/ReportUserMenu";
 import { formatCount } from "@/lib/utils";
 import type { AuthorProfile } from "@/types/user";
 
@@ -48,6 +49,8 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
 
   const name = profile.displayName || profile.username;
   const isOwnProfile = viewer?.id === profile.id;
+  // Пожаловаться можно только войдя и не на себя
+  const canReport = !!viewer && !isOwnProfile;
   const joined = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
     new Date(profile.createdAt),
   );
@@ -62,8 +65,16 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 ">
       {/* ---------- Карточка профиля ---------- */}
-      <section aria-labelledby="author-name" className={`${card} p-6 sm:p-8`}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+      <section aria-labelledby="author-name" className={`${card} relative p-6 sm:p-8`}>
+        {/* «⋯» → Report user: в правом верхнем углу, только вошедшим и не на своём профиле */}
+        {canReport && (
+          <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+            <ReportUserMenu userId={profile.id} username={profile.username} name={name} bio={profile.bio} />
+          </div>
+        )}
+
+        {/* sm:pr-8 — чтобы кнопка Follow не залезала под «⋯» */}
+        <div className={`flex flex-col gap-5 sm:flex-row sm:items-start ${canReport ? "sm:pr-8" : ""}`}>
           <Avatar src={profile.avatarUrl} name={name} size="xl" className="ring-1 ring-[var(--glass-border)]" />
 
           <div className="min-w-0 flex-1">

@@ -89,7 +89,15 @@ export class NotificationsService {
                 },
                 poem: { select: { id: true, title: true } },
                 comment: { select: { id: true, content: true, poemId: true } },
-                report: { select: { id: true, reason: true, type: true } }, 
+                // targetUser — на кого жалоба (для жалобы на пользователя другой ссылки нет)
+                report: {
+                    select: {
+                        id: true,
+                        reason: true,
+                        type: true,
+                        targetUser: { select: { username: true, displayName: true } },
+                    },
+                },
             },
         });
 
