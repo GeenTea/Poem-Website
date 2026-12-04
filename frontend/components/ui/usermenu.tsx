@@ -1,6 +1,6 @@
 "use client"
 
-import { User } from "@/types/user"
+import { User, isModerator } from "@/types/user"
 import { useState } from "react"
 import { LogoutButton } from "./Logoutbutton"
 import Link from "next/link"
@@ -76,7 +76,7 @@ export function UserMenu({ user }: { user: User }){
                     )}
                 </button>
 
-                {isOpen && <Panel />}
+                {isOpen && <Panel user={user} />}
                 <Sidebar user={user} unread={unread} open={isOpen} onClose={() => setIsOpen(false)} />
             </div>
         </div>
@@ -86,7 +86,7 @@ export function UserMenu({ user }: { user: User }){
 
 /* User Panel (ПК) */
 
-function Panel(){
+function Panel({ user }: { user: User }){
   return (
     <div className="bg-menu absolute right-0 top-full mt-2 w-48 rounded-xl p-3 text-sm text-[var(--ink)] shadow-lg hidden md:block">
       <ul className="flex flex-col gap-2">
@@ -114,6 +114,17 @@ function Panel(){
             Settings
           </Link>
         </li>
+        {/* Раздел модерации — только модераторам и админам */}
+        {isModerator(user) && (
+          <li>
+            <Link
+              href="/moderation"
+              className="focus-ring block rounded-md px-3 py-2 transition-colors hover:bg-[var(--glass-hover)]"
+            >
+              Moderation
+            </Link>
+          </li>
+        )}
         <li className="mt-1 border-t border-[var(--glass-border)] pt-1">
           <LogoutButton className={"focus-ring block w-full rounded-md px-3 py-2 text-left text-[var(--accent)] transition-colors hover:bg-[var(--glass-hover)]"}
           />

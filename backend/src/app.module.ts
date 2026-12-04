@@ -11,8 +11,10 @@ import { CommentsModule } from './comments/comments.module';
 import { FollowsModule } from './follows/follows.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ReportsModule } from './reports/reports.module';
+import { ModerationModule } from './moderation/moderation.module';
+import { AdminModule } from './admin/admin.module';
 @Module({
-  imports: [PoemsModule, UsersModule, AuthModule,PrismaModule, TagsModule, LikesModule, CommentsModule, FollowsModule, NotificationsModule, ReportsModule],
+  imports: [PoemsModule, UsersModule, AuthModule,PrismaModule, TagsModule, LikesModule, CommentsModule, FollowsModule, NotificationsModule, ReportsModule, ModerationModule, AdminModule],
   controllers: [AppController],
   providers: [AppService],
 })

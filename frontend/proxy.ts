@@ -74,8 +74,9 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  if (res.status === 401) {
-    // Сессия закрыта или истекла — пользователь становится гостем
+  if (res.status === 401 || res.status === 403) {
+    // Сессия закрыта или истекла (401) либо аккаунт забанен (403) — пользователь становится гостем.
+    // Cookie стираем, иначе каждый следующий запрос снова пытался бы обновить токен
     request.cookies.delete("accessToken");
     request.cookies.delete("refreshToken");
     const response = continueWithCookies(request);

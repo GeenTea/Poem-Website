@@ -66,7 +66,8 @@ export class FollowsService{
         await this.ensureUserExists(userId);
 
         const rows = await this.prisma.follow.findMany({
-            where: { followingId: userId},
+            // Забаненных подписчиков не показываем (данные не трогаем — разбан всё вернёт)
+            where: { followingId: userId, follower: { bannedAt: null } },
             orderBy: { createAt: 'desc'},
             select: {
                 follower: {
@@ -87,7 +88,7 @@ export class FollowsService{
         await this.ensureUserExists(userId);
 
         const rows = await this.prisma.follow.findMany({
-            where: { followerId: userId },
+            where: { followerId: userId, following: { bannedAt: null } },
             orderBy: { createAt: 'desc' },
             select: {
                 following: { select: { id: true, username: true, displayName: true, avatarUrl: true } },

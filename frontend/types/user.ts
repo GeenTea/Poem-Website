@@ -23,6 +23,8 @@ export interface AuthorProfile {
   bio: string | null
   avatarUrl: string | null
   createdAt: string
+  /** Аккаунт забанен: показываем заглушку без стихов (stats при этом нулевые) */
+  suspended?: boolean
   stats: {
     /** Опубликованные стихи */
     poems: number

@@ -39,7 +39,8 @@ const poemPublicSelect = {
     },
 
     _count: {
-        select: { likes: true, comments: true },
+        // Комментарии забаненных скрыты — и в счётчике их не учитываем
+        select: { likes: true, comments: { where: { author: { bannedAt: null } } } },
     },
 } satisfies Prisma.PoemSelect;
 
@@ -190,7 +191,8 @@ export class PoemsService {
         return this.prisma.poem.findMany({
             where: {
                 status: 'PUBLISHED',
-                ...(author && { author: { username: author } }),
+                // Стихи забаненных авторов скрыты (данные не трогаем — разбан всё вернёт)
+                author: { bannedAt: null, ...(author && { username: author }) },
                 ...(tag && {
                     tags: {
                         some: {
@@ -216,10 +218,10 @@ export class PoemsService {
         });
     }
 
-    // Публичная страница стиха: черновики и скрытые не отдаём
+    // Публичная страница стиха: черновики, скрытые и стихи забаненных авторов не отдаём
     async findOne(id: string) {
         const poem = await this.prisma.poem.findFirst({
-            where: { id, status: 'PUBLISHED' },
+            where: { id, status: 'PUBLISHED', author: { bannedAt: null } },
             select: poemPublicSelect,
         });
         if (!poem) {

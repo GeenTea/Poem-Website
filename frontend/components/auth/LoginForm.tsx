@@ -43,6 +43,12 @@ export function LoginForm({ next = "/" }: LoginFormProps) {
 
       const data = await response.json();
 
+      // 403 — аккаунт забанен: понятное сообщение вместо текста ошибки бэкенда
+      if(response.status === 403){
+        setError(["Your account has been suspended."])
+        return
+      }
+
       if(!response.ok){
         const message = Array.isArray(data.message)? data.message:[data.message]
         setError(message)

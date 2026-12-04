@@ -206,11 +206,24 @@ export class UsersService {
                 bio: true,
                 avatarUrl: true,
                 createdAt:true,
+                bannedAt: true,
             },
         });
 
         if(!user){
             throw new NotFoundException('User dont exist')
+        }
+
+        // Забаненный: профиль-заглушка «This account has been suspended» — без стихов и счётчиков.
+        // Причину бана и дату наружу не отдаём (это для модераторов).
+        const { bannedAt, ...profile } = user;
+        if (bannedAt) {
+            return {
+                ...profile,
+                bio: null, // bio — тоже контент пользователя, скрываем вместе со стихами
+                suspended: true,
+                stats: { poems: 0, likes: 0, followers: 0, following: 0 },
+            };
         }
 
         // Считаем явно. В схеме имена связей перевёрнуты: User.follower — это «на кого Я
@@ -219,10 +232,11 @@ export class UsersService {
             this.prisma.poem.count({ where: { authorId: user.id, status: PoemStatus.PUBLISHED } }),
             // Лайки на опубликованных стихах автора
             this.prisma.like.count({ where: { poem: { authorId: user.id, status: PoemStatus.PUBLISHED } } }),
-            this.prisma.follow.count({ where: { followingId: user.id } }), // подписаны на него
-            this.prisma.follow.count({ where: { followerId: user.id } }),  // он подписан
+            // Забаненных в списках подписок не показываем — и не считаем
+            this.prisma.follow.count({ where: { followingId: user.id, follower: { bannedAt: null } } }), // подписаны на него
+            this.prisma.follow.count({ where: { followerId: user.id, following: { bannedAt: null } } }),  // он подписан
         ]);
 
-        return { ...user, stats: { poems, likes, followers, following } }
+        return { ...profile, suspended: false, stats: { poems, likes, followers, following } }
     }
 }

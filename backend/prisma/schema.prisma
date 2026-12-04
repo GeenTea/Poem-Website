@@ -37,23 +37,35 @@ model User {
 
   role Role @default(USER)
 
+  // Бан: заполнено → не может войти, его стихи и комментарии скрыты фильтром в запросах.
+  // bannedById — кто забанил; SetNull: удалили модератора — бан остаётся
+  bannedAt   DateTime?
+  bannedById String?
+  bannedBy   User?     @relation("UserBannedBy", fields: [bannedById], references: [id], onDelete: SetNull)
+  banReason  String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  poems        Poem[]        @relation("PostAuthor")
-  sessions     Session[]
-  passwordResets PasswordReset[]
+  bannedUsers     User[]          @relation("UserBannedBy")
+  reportsResolved Report[]        @relation("ReportResolvedBy")
+  moderationDone  ModerationLog[] @relation("ModerationActor")
+  moderationOnMe  ModerationLog[] @relation("ModerationTarget")
+
+  poems               Poem[]               @relation("PostAuthor")
+  sessions            Session[]
+  passwordResets      PasswordReset[]
   emailChangeRequests EmailChangeRequest[]
-  comments     Comment[]
-  likes        Like[]
-  commentLikes CommentLike[]
-  follower     Follow[]      @relation("UserFollowing")
-  following    Follow[]      @relation("UserFollower")
+  comments            Comment[]
+  likes               Like[]
+  commentLikes        CommentLike[]
+  follower            Follow[]             @relation("UserFollowing")
+  following           Follow[]             @relation("UserFollower")
 
   notifications       Notification[] @relation("NotificationRecipient")
   causedNotifications Notification[] @relation("NotificationActor")
-  reportsMade     Report[] @relation("ReportReporter")
-  reportsReceived Report[] @relation("ReportTarget")
+  reportsMade         Report[]       @relation("ReportReporter")
+  reportsReceived     Report[]       @relation("ReportTarget")
 
   // Стихи, которые этот пользователь скрыл (автор или модератор)
   hiddenPoems Poem[] @relation("PoemHiddenBy")
@@ -79,11 +91,11 @@ model Poem {
   authorId String
   author   User   @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
-  likes    Like[]
-  comments Comment[]
-  tags PoemTag[]
+  likes         Like[]
+  comments      Comment[]
+  tags          PoemTag[]
   notifications Notification[]
-  reports Report[]
+  reports       Report[]
 }
 
 model Session {
@@ -127,7 +139,7 @@ model Comment {
 
   commentLikes  CommentLike[]
   notifications Notification[]
-  reports Report[]
+  reports       Report[]
 
   @@index([authorId])
   @@index([poemId, createdAt])
@@ -173,21 +185,21 @@ model Follow {
 }
 
 model Tag {
-    id String @id @default(cuid())
-    slug String @unique
-    name String @unique
+  id   String @id @default(cuid())
+  slug String @unique
+  name String @unique
 
-    createdAt DateTime @default(now())
+  createdAt DateTime @default(now())
 
-    poems PoemTag[]
+  poems PoemTag[]
 }
 
-model PoemTag{
+model PoemTag {
   poemId String
-  tagId String
+  tagId  String
 
   poem Poem @relation(fields: [poemId], references: [id], onDelete: Cascade)
-  tag Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([poemId, tagId])
   @@index([tagId])
@@ -219,7 +231,7 @@ model Notification {
   comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   reportId String?
-  report Report? @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  report   Report? @relation(fields: [reportId], references: [id], onDelete: Cascade)
 
   readAt    DateTime?
   createdAt DateTime  @default(now())
@@ -235,30 +247,77 @@ enum ReportType {
 }
 
 model Report {
-  id String @id @default(cuid())
-  type ReportType
+  id     String     @id @default(cuid())
+  type   ReportType
   reason String
 
   reporterId String
-  reporter User @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reporter   User   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
   // На кого жалоба: автор комментария/стиха (или сам пользователь для type = USER)
   targetUserId String
   targetUser   User   @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
 
   poemId String?
-  poem Poem? @relation(fields: [poemId], references: [id], onDelete: Cascade)
+  poem   Poem?   @relation(fields: [poemId], references: [id], onDelete: Cascade)
 
+  // SetNull (не Cascade): модератор удалил комментарий по жалобе — жалоба с решением остаётся в истории
   commentId String?
-  comment Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
-  notification Notification[]
+  // Разбор жалобы: пусто — открытая; заполнено — кто, когда и чем закончилось
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolvedBy   User?             @relation("ReportResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolution   ReportResolution?
 
+  notification   Notification[]
+  moderationLogs ModerationLog[]
+
+  @@unique([reporterId, commentId])
   @@index([reporterId, createdAt])
   @@index([targetUserId])
-  @@unique([reporterId, commentId])
+  @@index([resolvedAt, createdAt])
+}
+
+enum ReportResolution {
+  DISMISSED // жалоба необоснованна
+  CONTENT_REMOVED // стих скрыт / комментарий удалён
+  USER_BANNED // автор забанен
+}
+
+enum ModerationAction {
+  BAN_USER
+  UNBAN_USER
+  CHANGE_ROLE
+  DISMISS_REPORT
+  REMOVE_CONTENT
+}
+
+// Журнал модерации: кто, что, над кем и почему. Только добавление — записи не меняются
+model ModerationLog {
+  id     String           @id @default(cuid())
+  action ModerationAction
+
+  // Cascade: удалили модератора — его записи уходят вместе с ним (как и всё остальное при удалении аккаунта)
+  actorId String
+  actor   User   @relation("ModerationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  targetUserId String?
+  targetUser   User?   @relation("ModerationTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  reportId String?
+  report   Report? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  // Свободный текст: причина бана, «USER → MODERATOR», заметка к жалобе
+  details String?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetUserId])
 }
 
 // Восстановление пароля: код из письма (хранится хэш), затем одноразовый resetToken
@@ -271,7 +330,7 @@ model PasswordReset {
   attempts Int    @default(0) // неверные попытки ввода кода
 
   // Выдаётся после верного кода — разрешает один раз сменить пароль
-  resetTokenHash String?   @unique
+  resetTokenHash String? @unique
 
   expiresAt DateTime
   usedAt    DateTime? // пароль по этой заявке уже сменён — заявка закрыта

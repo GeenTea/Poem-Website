@@ -168,7 +168,8 @@ export class CommentsService {
         const poem = await this.prisma.poem.findUnique({
             where: {
                 id: poemId,
-                status: 'PUBLISHED'
+                status: 'PUBLISHED',
+                author: { bannedAt: null },
             }
         })
 
@@ -180,10 +181,12 @@ export class CommentsService {
             where:{
                 poemId: poemId,
                 parentId: null,
+                // Комментарии забаненных скрыты (данные не трогаем — разбан всё вернёт)
+                author: { bannedAt: null },
             },
             include: {
                 author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
-                _count: { select: { replies: true } },
+                _count: { select: { replies: { where: { author: { bannedAt: null } } } } },
             },
             orderBy: {
                 createdAt: 'desc'
@@ -197,7 +200,8 @@ export class CommentsService {
         const poem = await this.prisma.poem.findUnique({
             where: {
                 id: poemId,
-                status: 'PUBLISHED'
+                status: 'PUBLISHED',
+                author: { bannedAt: null },
             }
         })
 
@@ -223,7 +227,8 @@ export class CommentsService {
         const poem = await this.prisma.poem.findUnique({
             where: {
                 id: poemId,
-                status: 'PUBLISHED'
+                status: 'PUBLISHED',
+                author: { bannedAt: null },
             }
         })
 
@@ -234,11 +239,12 @@ export class CommentsService {
         return this.prisma.comment.findMany({
             where: {
                 parentId: commentId,
-                poemId: poemId
+                poemId: poemId,
+                author: { bannedAt: null },
             },
             include: {
                 author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
-                _count: { select: { replies: true } },
+                _count: { select: { replies: { where: { author: { bannedAt: null } } } } },
             },
             orderBy: {
                 createdAt: 'desc'

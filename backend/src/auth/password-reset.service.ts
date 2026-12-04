@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { passwordChangedEmail, resetCodeEmail } from 'src/mail/templates';
 import { AuthService } from './auth.service';
 import type { ClientInfo } from './client-info';
+import { ACCOUNT_SUSPENDED } from './account-suspended';
 import {
     CODE_TTL_MINUTES,
     MAX_CODE_ATTEMPTS,
@@ -113,10 +114,16 @@ export class PasswordResetService {
     async reset(resetToken: string, password: string, client: ClientInfo) {
         const reset = await this.prisma.passwordReset.findUnique({
             where: { resetTokenHash: sha256(resetToken) },
-            include: { user: { select: { id: true, email: true, username: true, displayName: true } } },
+            include: {
+                user: { select: { id: true, email: true, username: true, displayName: true, bannedAt: true } },
+            },
         });
         if (!reset || reset.usedAt || reset.expiresAt < new Date()) {
             throw new BadRequestException('This reset link has expired. Please start again.');
+        }
+        // Забаненному сессию не выдаём. Проверяем до смены пароля: заявка остаётся нетронутой
+        if (reset.user.bannedAt) {
+            throw new ForbiddenException(ACCOUNT_SUSPENDED);
         }
 
         const passwordHash = await argon2.hash(password);

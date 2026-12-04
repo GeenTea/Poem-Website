@@ -1,6 +1,7 @@
 import { 
     Injectable,
     UnauthorizedException,
+    ForbiddenException,
     ConflictException,
     NotFoundException
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import { LoginDto } from './dto/login.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { randomBytes, createHash } from 'node:crypto';
 import type { ClientInfo } from './client-info';
+import { ACCOUNT_SUSPENDED } from './account-suspended';
 
 // Сколько живёт сессия (и refresh-токен)
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -71,6 +73,12 @@ export class AuthService {
 
         if(!isPasswordValid){
             throw new UnauthorizedException('Invalid email or password')
+        }
+
+        // Бан проверяем только после пароля — иначе по ответу можно было бы узнать,
+        // что аккаунт существует и забанен
+        if(user.bannedAt){
+            throw new ForbiddenException(ACCOUNT_SUSPENDED)
         }
 
         const { session, refreshToken } = await this.createSession(user.id, client)
@@ -149,11 +157,16 @@ export class AuthService {
                 revokedAt: null,
                 expiresAt: { gt: new Date() },
             },
-            select: { id: true, userId: true },
+            select: { id: true, userId: true, user: { select: { bannedAt: true } } },
         });
 
         if (!session) {
             throw new UnauthorizedException('Session expired. Please sign in again.');
+        }
+
+        // Сессии забаненного отзываются при бане; проверка — на всякий случай
+        if (session.user.bannedAt) {
+            throw new ForbiddenException(ACCOUNT_SUSPENDED);
         }
 
         await this.prisma.session.update({

@@ -1,15 +1,36 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ConflictException,
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from 'generated/prisma/client';
+import { Prisma, type ReportResolution } from 'generated/prisma/client';
 import { NotificationsService } from 'src/notifications/notifications.service';
+import { ModerationLogService } from 'src/moderation/moderation-log.service';
+import { AdminBansService } from 'src/admin/admin-bans.service';
 import { CreateReportDto } from './dto/create-reports.dto';
+import { GetReportsQueryDto } from './dto/get-reports-query.dto';
+import { ResolveReportDto, type ResolveAction } from './dto/resolve-report.dto';
 
 const USER_PREVIEW = { select: { id: true, username: true, displayName: true } } as const;
 
-// Что показываем модератору вместе с жалобой. Одна константа на список и на одну жалобу.
+// Что показываем модератору вместе с жалобой. Одна константа на список, одну жалобу и ответ resolve.
 const REPORT_INCLUDE = {
     reporter: USER_PREVIEW,   // кто пожаловался
-    targetUser: USER_PREVIEW, // на кого
+    // на кого — с ролью и баном: модератору видно, можно ли его забанить и не забанен ли он уже
+    targetUser: {
+        select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatarUrl: true,
+            role: true,
+            bannedAt: true,
+        },
+    },
+    // null — комментарий удалён (в т.ч. по этой жалобе: связь SetNull)
     comment: {
         select: {
             id: true,
@@ -17,8 +38,16 @@ const REPORT_INCLUDE = {
             author: USER_PREVIEW,
         },
     },
-    poem: { select: { id: true, title: true } },
+    poem: { select: { id: true, title: true, status: true } },
+    resolvedBy: { select: { id: true, username: true } }, // кто разобрал
 } satisfies Prisma.ReportInclude;
+
+// Действие разбора → решение, которое запишем в жалобу
+const RESOLUTION_BY_ACTION: Record<ResolveAction, ReportResolution> = {
+    DISMISS: 'DISMISSED',
+    REMOVE_CONTENT: 'CONTENT_REMOVED',
+    BAN_USER: 'USER_BANNED',
+};
 
 // Цель жалобы, найденная по type + targetId
 interface ReportTarget {
@@ -38,7 +67,9 @@ const OWN_TARGET_MESSAGE = {
 export class ReportsService {
     constructor(
         private readonly prisma: PrismaService,
-        private readonly notifications: NotificationsService) {}
+        private readonly notifications: NotificationsService,
+        private readonly moderationLog: ModerationLogService,
+        private readonly adminBans: AdminBansService) {}
 
     async createReport(dto: CreateReportDto, reporterId: string) {
         const target = await this.findTarget(dto);
@@ -97,16 +128,109 @@ export class ReportsService {
         }
     }
 
-    async getReports(page = 1, limit = 20) {
-        const safePage = Math.max(page, 1);
-        const safeLimit = Math.min(Math.max(limit, 1), 50);
+    /** Список жалоб для модератора: открытые или разобранные, по типу, новые сверху, с пагинацией */
+    async getReports(query: GetReportsQueryDto) {
+        const { status = 'open', type, page = 1, limit = 20 } = query;
 
-        return this.prisma.report.findMany({
-            skip: (safePage - 1) * safeLimit,
-            take: safeLimit,
-            orderBy: { createdAt: 'desc' },
-            include: REPORT_INCLUDE,
+        const where: Prisma.ReportWhereInput = {
+            resolvedAt: status === 'open' ? null : { not: null },
+            ...(type && { type }),
+        };
+
+        // Одна транзакция из двух запросов — список и общее число считаются по одному срезу данных
+        const [items, total] = await this.prisma.$transaction([
+            this.prisma.report.findMany({
+                where,
+                skip: (page - 1) * limit,
+                take: limit,
+                orderBy: { createdAt: 'desc' },
+                include: REPORT_INCLUDE,
+            }),
+            this.prisma.report.count({ where }),
+        ]);
+
+        return { items, total, page, limit };
+    }
+
+    /**
+     * Разбор жалобы (docs/plans/moderation-admin-plan.md, часть B). Всё в одной транзакции:
+     * упало действие (например, бан запрещён правилами) → жалоба остаётся открытой, журнал пуст.
+     */
+    async resolveReport(id: string, moderatorId: string, dto: ResolveReportDto) {
+        const note = dto.note || null; // пустая строка после trim → без заметки
+
+        return this.prisma.$transaction(async (tx) => {
+            const report = await tx.report.findUnique({
+                where: { id },
+                select: { id: true, type: true, reason: true, targetUserId: true, poemId: true, commentId: true, resolvedAt: true },
+            });
+            if (!report) throw new NotFoundException(`Report with id ${id} not found`);
+            if (report.resolvedAt) throw new ConflictException('This report has already been resolved');
+            // Модератор не судит жалобы на самого себя
+            if (report.targetUserId === moderatorId) {
+                throw new ForbiddenException('You cannot resolve a report about yourself');
+            }
+            if (dto.action === 'REMOVE_CONTENT' && report.type === 'USER') {
+                throw new BadRequestException('A user report has no content to remove; use BAN_USER instead');
+            }
+
+            // Закрываем жалобу первым делом. resolvedAt: null в условии — защита от гонки:
+            // два модератора разбирают одну жалобу одновременно → второй получит count 0 и 409
+            const { count } = await tx.report.updateMany({
+                where: { id, resolvedAt: null },
+                data: {
+                    resolvedAt: new Date(),
+                    resolvedById: moderatorId,
+                    resolution: RESOLUTION_BY_ACTION[dto.action],
+                },
+            });
+            if (count === 0) throw new ConflictException('This report has already been resolved');
+
+            if (dto.action === 'DISMISS') {
+                await this.moderationLog.record(
+                    { action: 'DISMISS_REPORT', actorId: moderatorId, targetUserId: report.targetUserId, reportId: id, details: note },
+                    tx,
+                );
+            } else if (dto.action === 'REMOVE_CONTENT') {
+                await this.removeReportedContent(tx, report, moderatorId);
+                await this.moderationLog.record(
+                    { action: 'REMOVE_CONTENT', actorId: moderatorId, targetUserId: report.targetUserId, reportId: id, details: note },
+                    tx,
+                );
+            } else {
+                // Уже забанен (другим модератором или по другой жалобе) — не ошибка, просто закрываем жалобу
+                const target = await tx.user.findUnique({
+                    where: { id: report.targetUserId },
+                    select: { bannedAt: true },
+                });
+                if (!target?.bannedAt) {
+                    // Правила «кто кого» и запись BAN_USER в журнал — внутри ban()
+                    await this.adminBans.ban(moderatorId, report.targetUserId, note || report.reason, { reportId: id, tx });
+                }
+            }
+
+            return tx.report.findUniqueOrThrow({ where: { id }, include: REPORT_INCLUDE });
         });
+    }
+
+    /**
+     * Убирает то, на что жаловались: стих — скрываем (как PoemsService.hide), комментарий — удаляем
+     * (ответы удалятся каскадом, жалоба останется: связь SetNull). Контента уже нет — ничего не делаем.
+     */
+    private async removeReportedContent(
+        tx: Prisma.TransactionClient,
+        report: { type: string; poemId: string | null; commentId: string | null },
+        moderatorId: string,
+    ) {
+        if (report.type === 'POEM' && report.poemId) {
+            // Только опубликованный: уже скрытый/архивный или черновик не трогаем
+            await tx.poem.updateMany({
+                where: { id: report.poemId, status: 'PUBLISHED' },
+                data: { status: 'ARCHIVED', hiddenById: moderatorId, hiddenAt: new Date() },
+            });
+        } else if (report.type === 'COMMENT' && report.commentId) {
+            await tx.comment.deleteMany({ where: { id: report.commentId } });
+        }
     }
 
     async getReportById(id: string) {

@@ -3,10 +3,10 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, BookOpen, ChevronRight, LogOut, Settings, User as UserIcon, X } from 'lucide-react';
+import { Bell, BookOpen, ChevronRight, LogOut, Settings, ShieldCheck, User as UserIcon, X } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { LogoutButton } from '@/components/ui/Logoutbutton';
-import type { User } from '@/types/user';
+import { isModerator, type User } from '@/types/user';
 import { formatUnread } from '@/components/notifications/useUnreadCount';
 
 type SidebarProps = {
@@ -25,6 +25,9 @@ const links = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
+// Только модераторам и админам — добавляется к links в компоненте
+const moderationLink = { href: '/moderation', label: 'Moderation', icon: ShieldCheck };
+
 /**
  * Мобильное меню пользователя на весь экран.
  * Открывается кликом по аватару в шапке (только на узком экране — на широком есть выпадающее меню).
@@ -33,6 +36,7 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const name = user.displayName || user.username;
+  const menuLinks = isModerator(user) ? [...links, moderationLink] : links;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -51,6 +55,7 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
   // /profile перенаправляет на /authors/<username> — считаем активным и его
   function isActive(href: string) {
     if (href === '/profile') return pathname === '/profile' || pathname === `/authors/${user.username}`;
+    if (href === '/moderation') return pathname.startsWith('/moderation');
     return pathname === href;
   }
 
@@ -87,7 +92,7 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
         {/* ---------- Меню ---------- */}
         <nav aria-label="Account">
           <ul className="auth-card divide-y divide-[var(--glass-border)] overflow-hidden rounded-[24px] bg-[var(--glass)]">
-            {links.map((link) => {
+            {menuLinks.map((link) => {
               const Icon = link.icon; // с заглавной — иначе React примет <icon> за HTML-тег
               const active = isActive(link.href);
               return (

@@ -42,6 +42,10 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
   const { username } = await props.params;
 
   const [profile, viewer] = await Promise.all([loadProfile(username), getCurrentUser()]);
+
+  // Забаненный автор: только шапка и уведомление — без стихов, статистики, Follow и жалобы
+  if (profile.suspended) return <SuspendedProfile profile={profile} />;
+
   const [poems, isFollowing] = await Promise.all([
     getPoems({ author: profile.username }),
     viewer && viewer.id !== profile.id ? getIsFollowing(profile.id) : Promise.resolve(false),
@@ -177,6 +181,37 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
             ))}
           </div>
         )}
+      </section>
+    </main>
+  );
+}
+
+function SuspendedProfile({ profile }: { profile: AuthorProfile }) {
+  const name = profile.displayName || profile.username;
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 ">
+      <section aria-labelledby="author-name" className={`${card} p-6 sm:p-8`}>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <Avatar src={profile.avatarUrl} name={name} size="xl" className="ring-1 ring-[var(--glass-border)] opacity-60 grayscale" />
+
+          <div className="min-w-0 flex-1">
+            <h1 id="author-name" className="font-serif text-3xl leading-tight text-ink sm:text-4xl">
+              {name}
+            </h1>
+            <p className="mt-1 text-sm text-ink-muted">@{profile.username}</p>
+          </div>
+        </div>
+
+        <div
+          role="status"
+          className="mt-7 rounded-2xl border border-[var(--glass-border)] bg-surface px-5 py-4 shadow-[var(--glass-highlight)]"
+        >
+          <p className="font-serif text-lg text-berry">This account has been suspended</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Its poems and comments are hidden for violating the community rules.
+          </p>
+        </div>
       </section>
     </main>
   );

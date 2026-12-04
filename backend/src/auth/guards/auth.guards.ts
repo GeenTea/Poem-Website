@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -9,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { PrismaService } from 'src/prisma/prisma.service';
 import type { JwtPayload } from '../types/request-with-user';
+import { ACCOUNT_SUSPENDED } from '../account-suspended';
 
 // lastUsedAt обновляем не чаще раза в 5 минут — иначе каждый запрос писал бы в базу
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
@@ -43,7 +45,13 @@ export class AuthGuard implements CanActivate {
     const session = payload.sessionId
       ? await this.prisma.session.findUnique({
           where: { id: payload.sessionId },
-          select: { userId: true, revokedAt: true, expiresAt: true, lastUsedAt: true },
+          select: {
+            userId: true,
+            revokedAt: true,
+            expiresAt: true,
+            lastUsedAt: true,
+            user: { select: { bannedAt: true } },
+          },
         })
       : null;
 
@@ -55,6 +63,12 @@ export class AuthGuard implements CanActivate {
       session.expiresAt.getTime() <= now
     ) {
       throw new UnauthorizedException();
+    }
+
+    // При бане все сессии отзываются, так что сюда забаненный обычно не доходит.
+    // Проверка — на всякий случай (защита в глубину).
+    if (session.user.bannedAt) {
+      throw new ForbiddenException(ACCOUNT_SUSPENDED);
     }
 
     if (now - session.lastUsedAt.getTime() > TOUCH_INTERVAL_MS) {
