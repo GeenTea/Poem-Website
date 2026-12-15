@@ -1,8 +1,6 @@
 import { Controller, Header, HttpCode, HttpStatus, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService, type UploadedImage } from './users.service';
 import { AccountService } from './account.service';
@@ -24,11 +22,6 @@ export class UsersController {
         private readonly usersService: UsersService,
         private readonly accountService: AccountService,
     ) {}
-
-    @Post('/create-user')
-    create(@Body() dto: CreateUserDto){
-        return this.usersService.create(dto);
-    }
 
     // ---------- Свой профиль. Объявлены ДО '/:id', иначе 'me' считался бы id ----------
 
@@ -100,46 +93,6 @@ export class UsersController {
     @UseGuards(AuthGuard)
     deleteMe(@Req() req: RequestWithUser, @Body() dto: DeleteAccountDto) {
         return this.accountService.deleteAccount(req.user.sub, dto.password);
-    }
-
-    // Изменить пользователя может только он сам или ADMIN
-    @Patch('/:id')
-    @UseGuards(AuthGuard)
-    async update(@Req() req: RequestWithUser, @Param('id') id: string, @Body() dto:UpdateUserDto){
-        await this.usersService.assertSelfOrAdmin(req.user.sub, id);
-        return this.usersService.update(id, dto);
-    }
-
-    @Delete('/:id')
-    @UseGuards(AuthGuard)
-    async delete(@Req() req: RequestWithUser, @Param('id') id:string){
-        await this.usersService.assertSelfOrAdmin(req.user.sub, id);
-        return this.usersService.delete(id);
-    }
-
-    @Get('/find-all-users')
-    findAll(){
-        return this.usersService.findAll();
-    }
-
-    @Get('/find-id/:id')
-    findOne(@Param('id') id: string){
-        return this.usersService.findById(id)
-    }
-
-    @Get('/find-user/:username')
-    findUsername(@Param('username') username: string){
-        return this.usersService.findByUsername(username)
-    }
-
-    @Get('/find-user-by-email/:email')
-    findEmail(@Param('email') email: string){
-        return this.usersService.findByEmail(email)
-    }
-
-    @Get('/findsomemethod/:email')
-    findsomeServiceMethod(@Param('email') email: string){
-        return this.usersService.someServiceMethod(email)
     }
 
     // Публичный профиль автора (без email и passwordHash)
