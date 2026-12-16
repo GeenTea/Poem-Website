@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendHeaders } from "../../auth/client-headers";
 
 // Скачать все свои стихи одним Markdown-файлом.
 // Свой обработчик, а не общий прокси app/api/[...path]: прокси пересылает только Content-Type,
 // а здесь нужен ещё Content-Disposition — по нему браузер сохраняет файл под именем poems.md.
-export async function GET() {
+export async function GET(request: Request) {
   const token = (await cookies()).get("accessToken")?.value;
   if (!token) {
     return NextResponse.json({ message: "Please sign in to download your poems" }, { status: 401 });
@@ -12,7 +13,7 @@ export async function GET() {
 
   try {
     const response = await fetch(`${process.env.API_URL}/users/me/export`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { ...backendHeaders(request.headers), Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
 

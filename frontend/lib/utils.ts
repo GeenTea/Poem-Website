@@ -47,15 +47,42 @@ export function formatCount(value: number) {
 /**
  * Безопасный адрес для перехода после входа/регистрации (параметр `?next=`).
  * Пропускаем только внутренние пути вида "/poems/123". Всё остальное —
- * "https://evil.com", "//evil.com", "/\evil.com" — заменяем на fallback,
+ * "https://evil.com", "//evil.com", "/\evil.com", "/\t/evil.com" — заменяем на fallback,
  * иначе по ссылке с нашего сайта можно увести человека на чужой (open redirect).
+ *
+ * Проверка строками ненадёжна: браузер сам выкидывает табы/переводы строк и считает "\"
+ * за "/", поэтому "/\t/evil.com" превращается в "//evil.com". Поэтому разбираем адрес так же,
+ * как браузер (`new URL`), и сверяем origin; управляющие символы и "\" отклоняем сразу.
  */
+const SAFE_REDIRECT_BASE = "http://x";
+// Управляющие символы (таб, перевод строки, \0 …), DEL и обратный слэш
+const UNSAFE_REDIRECT_CHARS = /[\x00-\x1f\x7f\\]/;
+
 export function getSafeRedirect(value: unknown, fallback = "/") {
-  if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+  if (typeof value !== "string" || !value.startsWith("/")) return fallback;
+
+  // Проверяем и как есть, и раскодированным: "%09" / "%5C" тоже не пропускаем
+  let decoded = value;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    // Битая %-последовательность ("?q=50%") — проверяем только исходную строку
+  }
+  if (UNSAFE_REDIRECT_CHARS.test(value) || UNSAFE_REDIRECT_CHARS.test(decoded)) return fallback;
+  // "/%2F%2Fevil.com" сам по себе безопасен, но если его где-то раскодируют ещё раз — станет "//evil.com"
+  if (decoded.startsWith("//")) return fallback;
+
+  let url: URL;
+  try {
+    url = new URL(value, SAFE_REDIRECT_BASE);
+  } catch {
     return fallback;
   }
-  return value;
+  // "//evil.com" и "https://evil.com" дадут другой origin
+  if (url.origin !== SAFE_REDIRECT_BASE) return fallback;
+
+  // Отдаём уже нормализованный путь, а не исходную строку
+  return url.pathname + url.search + url.hash;
 }
 
 /**

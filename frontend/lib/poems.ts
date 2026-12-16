@@ -1,3 +1,6 @@
+// Модуль только для сервера: импорт из клиентского компонента сломает сборку с понятной ошибкой
+import "server-only";
+
 import type { Poem, Tag } from "@/types/poem";
 import type { AuthorProfile, FollowUser } from "@/types/user";
 import {

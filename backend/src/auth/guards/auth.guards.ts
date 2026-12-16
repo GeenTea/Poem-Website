@@ -11,6 +11,7 @@ import { Request } from 'express';
 import { PrismaService } from 'src/prisma/prisma.service';
 import type { JwtPayload } from '../types/request-with-user';
 import { ACCOUNT_SUSPENDED } from '../account-suspended';
+import { JWT_ALGORITHM } from 'src/common/jwt-secret';
 
 // lastUsedAt обновляем не чаще раза в 5 минут — иначе каждый запрос писал бы в базу
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
@@ -35,7 +36,10 @@ export class AuthGuard implements CanActivate {
 
     let payload: JwtPayload;
     try {
-      payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+      // Алгоритм фиксируем явно (как и в AuthModule): только HS256
+      payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
+        algorithms: [JWT_ALGORITHM],
+      });
     } catch {
       throw new UnauthorizedException();
     }
@@ -74,8 +78,13 @@ export class AuthGuard implements CanActivate {
     if (now - session.lastUsedAt.getTime() > TOUCH_INTERVAL_MS) {
       // Не ждём ответа базы — запрос пользователя не должен из-за этого тормозить
       this.prisma.session
-        .update({ where: { id: payload.sessionId }, data: { lastUsedAt: new Date(now) } })
-        .catch((error) => this.logger.warn(`Failed to update lastUsedAt: ${error}`));
+        .update({
+          where: { id: payload.sessionId },
+          data: { lastUsedAt: new Date(now) },
+        })
+        .catch((error) =>
+          this.logger.warn(`Failed to update lastUsedAt: ${error}`),
+        );
     }
 
     request['user'] = payload;

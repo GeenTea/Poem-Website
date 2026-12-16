@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ClientIpThrottlerGuard, THROTTLER_OPTIONS } from './common/throttle';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PoemsModule } from './poems/poems.module';
@@ -14,8 +17,27 @@ import { ReportsModule } from './reports/reports.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { AdminModule } from './admin/admin.module';
 @Module({
-  imports: [PoemsModule, UsersModule, AuthModule,PrismaModule, TagsModule, LikesModule, CommentsModule, FollowsModule, NotificationsModule, ReportsModule, ModerationModule, AdminModule],
+  imports: [
+    // Лимиты частоты запросов для всех маршрутов (см. common/throttle.ts)
+    ThrottlerModule.forRoot(THROTTLER_OPTIONS),
+    PoemsModule,
+    UsersModule,
+    AuthModule,
+    PrismaModule,
+    TagsModule,
+    LikesModule,
+    CommentsModule,
+    FollowsModule,
+    NotificationsModule,
+    ReportsModule,
+    ModerationModule,
+    AdminModule,
+  ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Глобальный guard: проверяет лимиты на каждом запросе, при превышении — 429
+    { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
+  ],
 })
 export class AppModule {}

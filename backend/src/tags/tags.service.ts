@@ -83,8 +83,21 @@ export class TagsService {
     return this.getPoemTags(poemId);
   }
 
-  // Теги конкретного стиха
-  async getPoemTags(poemId: string) {
+  // Публичный GET /poems/:id/tags: только опубликованный стих незабаненного автора.
+  // Черновик/скрытый/стих забаненного → 404 (автор видит свои теги в GET /poems/:id/private)
+  async getPublicPoemTags(poemId: string) {
+    const poem = await this.prisma.poem.findFirst({
+      where: { id: poemId, status: 'PUBLISHED', author: { bannedAt: null } },
+      select: { id: true },
+    });
+    if (!poem) {
+      throw new NotFoundException('Poem not found');
+    }
+    return this.getPoemTags(poemId);
+  }
+
+  // Теги конкретного стиха (без проверки доступа — для ответа автору после правки)
+  private async getPoemTags(poemId: string) {
     const rows = await this.prisma.poemTag.findMany({
       where: { poemId },
       select: { tag: { select: { id: true, slug: true, name: true } } },

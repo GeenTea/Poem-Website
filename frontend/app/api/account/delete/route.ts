@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendHeaders, errorHeaders } from "../../auth/client-headers";
 
 // Удаление аккаунта. Свой обработчик (а не общий прокси), потому что после успешного
 // удаления нужно стереть httpOnly-cookie с токенами — браузер сам этого сделать не может.
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   try {
     const response = await fetch(`${process.env.API_URL}/users/me`, {
       method: "DELETE",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { ...backendHeaders(request.headers), "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ password: body.password }),
       cache: "no-store",
     });
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       // Ошибку (например, 400 «Password is incorrect») отдаём как есть — покажем её в окне
-      return NextResponse.json(data, { status: response.status });
+      return NextResponse.json(data, { status: response.status, headers: errorHeaders(response) });
     }
 
     // Аккаунта больше нет — выходим: удаляем cookie с токенами

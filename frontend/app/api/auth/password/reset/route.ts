@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { clientHeaders } from "../../client-headers";
+import { clientHeaders, errorHeaders } from "../../client-headers";
 
 // Шаг 3 восстановления пароля. Свой обработчик (а не общий прокси), потому что
 // бэкенд в ответ отдаёт токены — их нужно положить в httpOnly-cookie, как при входе.
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
   const data = await response.json();
   if (!response.ok) {
-    return NextResponse.json(data, { status: response.status });
+    return NextResponse.json(data, { status: response.status, headers: errorHeaders(response) });
   }
 
   const cookieStore = await cookies();

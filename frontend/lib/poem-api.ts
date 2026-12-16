@@ -1,5 +1,6 @@
 // Серверные запросы к NestJS (Server Components). В браузере не используется —
 // для изменений из браузера есть lib/poems-client-api.ts.
+import { requestBackendHeaders } from "@/lib/backend-request-headers";
 import type { PoemStatus } from "@/types/poem";
 import type { AuthorProfile, FollowUser } from "@/types/user";
 
@@ -65,7 +66,7 @@ async function request<T>(path: string): Promise<T> {
 /** Приватные данные (свои стихи, черновики) — с токеном и без кэша. */
 async function requestWithToken<T>(path: string, token: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, ...(await requestBackendHeaders()) },
     cache: "no-store",
   });
   if (!res.ok) {
@@ -107,7 +108,7 @@ export function fetchTags(){
 /** Публичный профиль автора. Без кэша: число подписчиков меняется после каждой подписки */
 export async function fetchAuthorProfile(username: string) {
   const path = `/users/${encodeURIComponent(username)}/profile`;
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+  const res = await fetch(`${API_URL}${path}`, { headers: await requestBackendHeaders(), cache: "no-store" });
   if (!res.ok) throw new ApiError(res.status, `API ${path} response ${res.status}`);
   return res.json() as Promise<AuthorProfile>;
 }
@@ -115,7 +116,7 @@ export async function fetchAuthorProfile(username: string) {
 /** Подписчики (followers) или подписки (following) пользователя. Без кэша: меняются после каждой подписки */
 export async function fetchFollowList(userId: string, kind: "followers" | "following") {
   const path = `/users/${encodeURIComponent(userId)}/${kind}`;
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+  const res = await fetch(`${API_URL}${path}`, { headers: await requestBackendHeaders(), cache: "no-store" });
   if (!res.ok) throw new ApiError(res.status, `API ${path} response ${res.status}`);
   return res.json() as Promise<FollowUser[]>;
 }

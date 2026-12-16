@@ -1,13 +1,11 @@
-import { 
-    Controller, 
-    Req, 
-    Patch, 
-    Param, 
-    Body,
-    Get,
-    Query,
-    DefaultValuePipe,
-    ParseIntPipe
+import {
+  Controller,
+  Req,
+  Patch,
+  Param,
+  Body,
+  Get,
+  Query,
 } from '@nestjs/common';
 import { AdminUsersService } from './admin-users.service';
 import { Roles } from 'src/auth/decorators/roles.decorator';
@@ -31,23 +29,26 @@ import { SearchUsersQueryDto } from './dto/search-users-query.dto';
 @Controller('admin/users')
 @UseGuards(AuthGuard, RolesGuard)
 export class AdminUsersController {
-    constructor(private readonly adminUsers: AdminUsersService) {}
+  constructor(private readonly adminUsers: AdminUsersService) {}
 
-    @Patch(':id/role')
-    @Roles('ADMIN')
-    changeRole(
-        @Param('id') id: string,
-        @Body() dto: ChangeRoleDto,
-        @Req() req: RequestWithUser
-    ) {
-        return this.adminUsers.changeRole(req.user.sub, id, dto.role);
-    }
+  @Patch(':id/role')
+  @Roles('ADMIN')
+  changeRole(
+    @Param('id') id: string,
+    @Body() dto: ChangeRoleDto,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.adminUsers.changeRole(req.user.sub, id, dto.role);
+  }
 
-    @Get()
-    @Roles('ADMIN', 'MODERATOR')
-    getUsers(
-        @Query() query: SearchUsersQueryDto
-    ) {
-        return this.adminUsers.searchUsers(query);
-    }
+  @Get()
+  @Roles('ADMIN', 'MODERATOR')
+  async getUsers(
+    @Query() query: SearchUsersQueryDto,
+    @Req() req: RequestWithUser,
+  ) {
+    // Роль нужна сервису: поиск по email — только для ADMIN
+    const role = await this.adminUsers.getRequesterRole(req.user.sub);
+    return this.adminUsers.searchUsers(query, role);
+  }
 }
