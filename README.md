@@ -2,7 +2,7 @@
 
 A full-stack social platform for original poetry: write and publish poems, follow authors, and discuss the exact line that landed, with a built-in moderation workspace.
 
-**Live demo:** https://poem-website-jjl0zvbm2-geenteas-projects.vercel.app/
+**Live demo:** https://poem-website-gold.vercel.app/
 **Demo login:** `demo@example.com` / `demo12345`
 
 ## Screenshots
