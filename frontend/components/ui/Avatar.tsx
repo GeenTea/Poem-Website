@@ -6,6 +6,9 @@ const sizes = {
   md: { box: "size-9 text-sm", px: 36 },
   lg: { box: "size-14 text-lg", px: 56 },
   xl: { box: "size-20 text-2xl", px: 80 },
+  // Адаптивный: 56px на телефоне, 176px на широком экране (боковая карточка модерации).
+  // Картинку грузим под большой размер, чтобы на десктопе она была чёткой
+  hero: { box: "size-14 text-lg lg:size-44 lg:text-5xl", px: 176 },
 };
 
 interface AvatarProps {

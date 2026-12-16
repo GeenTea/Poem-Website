@@ -31,7 +31,8 @@ function UserLink({ user }: { user: UserPreview }) {
 
 function LogEntry({ entry }: { entry: ModerationLogItem }) {
   return (
-    <li className="min-w-0 py-3">
+    // Светлая карточка строки внутри песочной карточки раздела (тот же стиль у Users и Reports)
+    <li className="min-w-0 rounded-2xl bg-surface-strong px-4 py-3.5 sm:px-6 sm:py-4">
       <p className="break-words text-sm leading-relaxed text-ink-muted">
         <UserLink user={entry.actor} /> {ACTION_VERB[entry.action]}{" "}
         {entry.targetUser ? <UserLink user={entry.targetUser} /> : <span className="italic">a deleted user</span>}
@@ -63,10 +64,13 @@ export default async function ModerationLogPage(props: PageProps<"/moderation/lo
 
   return (
     <div>
+      <p className="px-1 text-sm text-ink-muted">
+        {total} {total === 1 ? "action" : "actions"}
+      </p>
       {items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-ink-muted">No moderation actions yet.</p>
+        <p className="mt-6 py-6 text-center text-sm text-ink-muted">No moderation actions yet.</p>
       ) : (
-        <ul className="divide-y divide-[var(--glass-border)]">
+        <ul className="mt-5 flex flex-col gap-3 lg:mt-8 lg:gap-4">
           {items.map((entry) => (
             <LogEntry key={entry.id} entry={entry} />
           ))}

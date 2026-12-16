@@ -1,7 +1,8 @@
 "use client"
 
 import { User, isModerator } from "@/types/user"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { usePathname } from "next/navigation"
 import { LogoutButton } from "./Logoutbutton"
 import Link from "next/link"
 import { resolveAvatarUrl } from "@/lib/utils"
@@ -25,7 +26,30 @@ return name
  *   а пункт «Notifications» с числом — в боковом меню (Sidebar).
  */
 export function UserMenu({ user }: { user: User }){
-    const [isOpen, setIsOpen] = useState(false)
+    const pathname = usePathname()
+    // Запоминаем, НА КАКОЙ странице меню открыли. Ушли на другую страницу — pathname изменился,
+    // и меню считается закрытым само, без эффекта и лишнего setState
+    const [openedOn, setOpenedOn] = useState<string | null>(null)
+    const isOpen = openedOn === pathname
+    const close = () => setOpenedOn(null)
+    const menuRef = useRef<HTMLDivElement>(null)
+
+    // Пока меню открыто: клик мимо него или Escape — закрыть
+    useEffect(() => {
+        if (!isOpen) return
+        function onPointerDown(event: PointerEvent) {
+            if (!menuRef.current?.contains(event.target as Node)) setOpenedOn(null)
+        }
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape") setOpenedOn(null)
+        }
+        document.addEventListener("pointerdown", onPointerDown)
+        document.addEventListener("keydown", onKeyDown)
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown)
+            document.removeEventListener("keydown", onKeyDown)
+        }
+    }, [isOpen])
     const unread = useUnreadCount()
 
     const bellLabel = unread > 0 ? `Notifications (${unread} unread)` : "Notifications"
@@ -46,10 +70,10 @@ export function UserMenu({ user }: { user: User }){
               )}
             </Link>
 
-            <div className="relative">
+            <div ref={menuRef} className="relative">
                 <button
                     type="button"
-                    onClick={() => setIsOpen(prev => !prev)}
+                    onClick={() => setOpenedOn(isOpen ? null : pathname)}
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
                     aria-label="Account menu"
@@ -76,8 +100,8 @@ export function UserMenu({ user }: { user: User }){
                     )}
                 </button>
 
-                {isOpen && <Panel user={user} />}
-                <Sidebar user={user} unread={unread} open={isOpen} onClose={() => setIsOpen(false)} />
+                {isOpen && <Panel user={user} onNavigate={close} />}
+                <Sidebar user={user} unread={unread} open={isOpen} onClose={close} />
             </div>
         </div>
 
@@ -86,13 +110,15 @@ export function UserMenu({ user }: { user: User }){
 
 /* User Panel (ПК) */
 
-function Panel({ user }: { user: User }){
+// onNavigate — закрыть меню по клику на пункт (нужно и когда ссылка ведёт на текущую страницу)
+function Panel({ user, onNavigate }: { user: User; onNavigate: () => void }){
   return (
     <div className="bg-menu absolute right-0 top-full mt-2 w-48 rounded-xl p-3 text-sm text-[var(--ink)] shadow-lg hidden md:block">
       <ul className="flex flex-col gap-2">
         <li>
           <Link
             href="/profile"
+            onClick={onNavigate}
             className="focus-ring block rounded-md px-3 py-2 transition-colors hover:bg-[var(--glass-hover)]"
           >
             Profile
@@ -101,6 +127,7 @@ function Panel({ user }: { user: User }){
         <li>
           <Link
             href="/my-poems"
+            onClick={onNavigate}
             className="focus-ring block rounded-md px-3 py-2 transition-colors hover:bg-[var(--glass-hover)]"
           >
             My poems
@@ -109,6 +136,7 @@ function Panel({ user }: { user: User }){
         <li>
           <Link
             href="/settings"
+            onClick={onNavigate}
             className="focus-ring block rounded-md px-3 py-2 transition-colors hover:bg-[var(--glass-hover)]"
           >
             Settings
@@ -119,6 +147,7 @@ function Panel({ user }: { user: User }){
           <li>
             <Link
               href="/moderation"
+            onClick={onNavigate}
               className="focus-ring block rounded-md px-3 py-2 transition-colors hover:bg-[var(--glass-hover)]"
             >
               Moderation

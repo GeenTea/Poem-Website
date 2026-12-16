@@ -33,6 +33,9 @@ const RESOLUTION_LABEL: Record<ReportResolution, string> = {
 
 const badge = "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium";
 
+// Светлая карточка строки внутри песочной карточки раздела (тот же стиль у Users и Log)
+const rowCard = "min-w-0 rounded-2xl bg-surface-strong p-4 sm:p-6";
+
 /** Адрес списка с фильтрами. Значения по умолчанию в адрес не пишем */
 function reportsHref(status: ReportStatus, type: ReportType | undefined, page = 1) {
   const params = new URLSearchParams();
@@ -63,7 +66,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       scroll={false}
       aria-current={active ? "page" : undefined}
       className={`focus-ring rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-        active ? "bg-berry text-white" : "glass-pill text-ink-muted hover:text-ink"
+        active ? "bg-berry text-white" : "bg-surface-strong text-ink-muted hover:bg-[var(--glass-hover)] hover:text-ink"
       }`}
     >
       {children}
@@ -90,7 +93,7 @@ function ReportedContent({ report }: { report: ModerationReport }) {
   if (report.type === "COMMENT") {
     if (!report.comment) return <p className="text-sm italic text-ink-muted">The comment was deleted.</p>;
     return (
-      <blockquote className="rounded-2xl border-l-2 border-berry/50 bg-surface-soft px-4 py-3">
+      <blockquote className="rounded-2xl border-l-2 border-berry/50 bg-sand px-4 py-3">
         <p className="line-clamp-4 whitespace-pre-line break-words font-serif italic leading-relaxed text-ink">
           {report.comment.content}
         </p>
@@ -123,7 +126,7 @@ function ReportCard({ report, viewer }: { report: ModerationReport; viewer: User
   const aboutViewer = target.id === viewer.id;
 
   return (
-    <li className="min-w-0 rounded-[22px] border border-[var(--glass-border)] bg-surface-soft p-4 sm:p-5">
+    <li className={rowCard}>
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         <span className={`${badge} bg-leaf/20 text-leaf-deep`}>{TYPE_LABEL[report.type]}</span>
         <span>{formatRelativeDate(report.createdAt)}</span>
@@ -219,7 +222,7 @@ export default async function ModerationReportsPage(props: PageProps<"/moderatio
         </nav>
       </div>
 
-      <p className="mt-4 text-sm text-ink-muted">
+      <p className="mt-4 px-1 text-sm text-ink-muted">
         {total} {status === "open" ? "open" : "resolved"} {total === 1 ? "report" : "reports"}
       </p>
 
@@ -228,7 +231,7 @@ export default async function ModerationReportsPage(props: PageProps<"/moderatio
           {status === "open" ? "No open reports. All caught up!" : "No resolved reports yet."}
         </p>
       ) : (
-        <ul className="mt-4 flex flex-col gap-3">
+        <ul className="mt-5 flex flex-col gap-4 lg:mt-8 lg:gap-6">
           {items.map((report) => (
             <ReportCard key={report.id} report={report} viewer={viewer} />
           ))}

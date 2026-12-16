@@ -51,3 +51,17 @@ export interface Paginated<T> {
   page: number;
   limit: number;
 }
+
+/** Пользователь в поиске модератора — ответ `GET /admin/users` */
+export interface AdminUser {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  role: Role;
+  bannedAt: string | null;
+  createdAt: string;
+  poemsCount: number;
+  /** Сколько жалоб подано на этого пользователя (на него самого, его стихи и комментарии) */
+  reportsCount: number;
+}

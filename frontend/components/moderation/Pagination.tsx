@@ -10,7 +10,7 @@ type Props = {
 };
 
 const linkClass =
-  "focus-ring inline-flex items-center gap-1 rounded-full glass-pill px-4 py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink";
+  "focus-ring inline-flex items-center gap-1 rounded-full bg-surface-strong px-4 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-[var(--glass-hover)] hover:text-ink";
 
 /** Prev / Next для списков модерации. Одна страница — ничего не рисуем */
 export function Pagination({ page, total, limit, hrefFor }: Props) {
@@ -18,7 +18,7 @@ export function Pagination({ page, total, limit, hrefFor }: Props) {
   if (pages <= 1) return null;
 
   return (
-    <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-3">
+    <nav aria-label="Pagination" className="mt-6 flex lg:mt-8 items-center justify-between gap-3">
       {page > 1 ? (
         <Link href={hrefFor(page - 1)} className={linkClass}>
           <ChevronLeft className="size-4" aria-hidden />
