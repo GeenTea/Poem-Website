@@ -1,7 +1,7 @@
 import type { MailMessage } from './mail.service';
 
-// Простые письма: текстовая версия (для почтовиков без HTML) + HTML в цветах сайта.
-// HTML-письма верстают таблицами и инлайн-стилями — почтовые клиенты плохо понимают современный CSS.
+// Simple emails: a plain-text version (for clients without HTML) plus HTML in the site's colors.
+// HTML emails are built with tables and inline styles because mail clients handle modern CSS poorly.
 
 const COLORS = { cream: '#fff7eb', ink: '#2f3122', muted: '#5f6349', berry: '#cc3a63', border: '#e8dfcc' };
 
@@ -69,7 +69,7 @@ export function emailChangeCodeEmail(to: string, name: string, code: string, min
     };
 }
 
-/** Уходит на СТАРУЮ почту: владелец узнает, если адрес сменил кто-то другой */
+/** Goes to the OLD address, so the owner finds out if someone else changed it */
 export function emailChangedEmail(to: string, name: string, newEmailMasked: string, when: Date): MailMessage {
     const time = when.toUTCString();
     return {

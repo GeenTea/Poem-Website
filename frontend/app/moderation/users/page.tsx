@@ -15,12 +15,12 @@ export const metadata = { title: "Users · Moderation" };
 
 const badge = "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium";
 
-// Светлая карточка строки внутри песочной карточки раздела (тот же стиль у Reports и Log)
+// Light row card inside the sand section card (same style as Reports and Log)
 const rowCard = "min-w-0 rounded-2xl bg-surface-strong p-4 sm:p-6";
 
 const joinedFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
 
-/** Адрес списка с поиском. Пустой запрос и первую страницу в адрес не пишем */
+/** List URL with search. Empty query and first page are left out of the URL */
 function usersHref(q: string, page = 1) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
@@ -30,9 +30,9 @@ function usersHref(q: string, page = 1) {
 }
 
 /**
- * Можно ли зрителю банить / разбанивать пользователя — те же правила, что на бэкенде
- * (AdminBansService.assertCanModerate), чтобы не показывать кнопку, которая вернёт 403:
- * себя — нельзя; ADMIN — никто; MODERATOR — только админ; USER — модератор и админ.
+ * Whether the viewer can ban/unban the user. Mirrors the backend rules
+ * (AdminBansService.assertCanModerate) so we don't show a button that would return 403:
+ * yourself: no; ADMIN: nobody; MODERATOR: admin only; USER: moderator and admin.
  */
 function canModerate(viewer: User, target: AdminUser) {
   if (target.id === viewer.id) return false;
@@ -83,7 +83,7 @@ function UserRow({ user, viewer }: { user: AdminUser; viewer: User }) {
       </div>
 
       {canModerate(viewer, user) && (
-        // На узком экране кнопка — под именем (с отступом под аватар), на широком — справа
+        // Narrow screens: button under the name (indented past the avatar); wide: on the right
         <div className="shrink-0 pl-12 sm:pl-0">
           <UserActions userId={user.id} targetName={name} banned={Boolean(user.bannedAt)} />
         </div>
@@ -92,10 +92,10 @@ function UserRow({ user, viewer }: { user: AdminUser; viewer: User }) {
   );
 }
 
-// Пользователи: поиск по имени / нику / почте, бан и разбан. Запрос и страница — в адресе.
+// Users: search by name / username / email, ban and unban. Query and page live in the URL.
 export default async function ModerationUsersPage(props: PageProps<"/moderation/users">) {
   const [viewer, searchParams] = await Promise.all([getCurrentUser(), props.searchParams]);
-  // Проверяем и здесь: Next рендерит layout и страницу параллельно (см. reports/page.tsx)
+  // Check here too: Next renders layout and page in parallel (see reports/page.tsx)
   if (!viewer || !isModerator(viewer)) notFound();
 
   const q = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
@@ -106,7 +106,7 @@ export default async function ModerationUsersPage(props: PageProps<"/moderation/
 
   return (
     <div>
-      {/* GET-форма: next/form сам переходит на /moderation/users?q=… без перезагрузки страницы */}
+      {/* GET form: next/form navigates to /moderation/users?q=... without a full page reload */}
       <Form action="/moderation/users" role="search" className="relative">
         <label htmlFor="users-search" className="sr-only">
           Search users
@@ -136,7 +136,7 @@ export default async function ModerationUsersPage(props: PageProps<"/moderation/
       {items.length === 0 ? (
         <p className="mt-6 break-words py-6 text-center text-sm text-ink-muted">
           {page > 1 && total > 0 ? (
-            // Страница за пределами списка (старая ссылка): ведём на первую
+            // Page is past the end of the list (old link): send to the first page
             <Link href={usersHref(q)} className="focus-ring rounded text-berry hover:underline">
               Back to the first page
             </Link>

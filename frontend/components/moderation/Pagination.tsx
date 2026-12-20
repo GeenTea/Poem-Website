@@ -5,14 +5,14 @@ type Props = {
   page: number;
   total: number;
   limit: number;
-  /** Адрес страницы с номером n (остальные фильтры сохраняет вызывающий) */
+  /** URL for page n (the caller preserves other filters) */
   hrefFor: (page: number) => string;
 };
 
 const linkClass =
   "focus-ring inline-flex items-center gap-1 rounded-full bg-surface-strong px-4 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-[var(--glass-hover)] hover:text-ink";
 
-/** Prev / Next для списков модерации. Одна страница — ничего не рисуем */
+/** Prev / Next for moderation lists; renders nothing for a single page */
 export function Pagination({ page, total, limit, hrefFor }: Props) {
   const pages = Math.max(1, Math.ceil(total / limit));
   if (pages <= 1) return null;

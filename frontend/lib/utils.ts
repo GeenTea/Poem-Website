@@ -23,7 +23,7 @@ const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["minute", 60],
 ];
 
-// "3 дня назад", "вчера", "5 минут назад"
+// "3 days ago", "yesterday", "5 minutes ago"
 export function formatRelativeDate(iso: string) {
   const diffSeconds = (new Date(iso).getTime() - Date.now()) / 1000;
   for (const [unit, seconds] of units) {
@@ -34,7 +34,7 @@ export function formatRelativeDate(iso: string) {
   return "now";
 }
 
-// Стихи читают медленнее прозы, поэтому ~150 слов в минуту
+// Poems are read slower than prose, so ~150 words per minute
 export function getReadingMinutes(text: string) {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 150));
@@ -45,31 +45,31 @@ export function formatCount(value: number) {
   return numberFormat.format(value);
 }
 /**
- * Безопасный адрес для перехода после входа/регистрации (параметр `?next=`).
- * Пропускаем только внутренние пути вида "/poems/123". Всё остальное —
- * "https://evil.com", "//evil.com", "/\evil.com", "/\t/evil.com" — заменяем на fallback,
- * иначе по ссылке с нашего сайта можно увести человека на чужой (open redirect).
+ * Safe redirect target after login/register (the `?next=` param).
+ * Only internal paths like "/poems/123" pass. Anything else ("https://evil.com",
+ * "//evil.com", "/\evil.com", "/\t/evil.com") is replaced with the fallback,
+ * otherwise a link from our site could send people to another one (open redirect).
  *
- * Проверка строками ненадёжна: браузер сам выкидывает табы/переводы строк и считает "\"
- * за "/", поэтому "/\t/evil.com" превращается в "//evil.com". Поэтому разбираем адрес так же,
- * как браузер (`new URL`), и сверяем origin; управляющие символы и "\" отклоняем сразу.
+ * String checks aren't reliable: browsers strip tabs/newlines and treat "\" as "/", so
+ * "/\t/evil.com" becomes "//evil.com". So we parse the URL the way a browser does
+ * (`new URL`) and compare origins; control characters and "\" are rejected outright.
  */
 const SAFE_REDIRECT_BASE = "http://x";
-// Управляющие символы (таб, перевод строки, \0 …), DEL и обратный слэш
+// Control characters (tab, newline, \0 ...), DEL and backslash
 const UNSAFE_REDIRECT_CHARS = /[\x00-\x1f\x7f\\]/;
 
 export function getSafeRedirect(value: unknown, fallback = "/") {
   if (typeof value !== "string" || !value.startsWith("/")) return fallback;
 
-  // Проверяем и как есть, и раскодированным: "%09" / "%5C" тоже не пропускаем
+  // Check both the raw and the decoded value: "%09" / "%5C" must not slip through either
   let decoded = value;
   try {
     decoded = decodeURIComponent(value);
   } catch {
-    // Битая %-последовательность ("?q=50%") — проверяем только исходную строку
+    // Malformed %-sequence ("?q=50%"): only check the raw string
   }
   if (UNSAFE_REDIRECT_CHARS.test(value) || UNSAFE_REDIRECT_CHARS.test(decoded)) return fallback;
-  // "/%2F%2Fevil.com" сам по себе безопасен, но если его где-то раскодируют ещё раз — станет "//evil.com"
+  // "/%2F%2Fevil.com" is harmless itself, but if something decodes it once more it becomes "//evil.com"
   if (decoded.startsWith("//")) return fallback;
 
   let url: URL;
@@ -78,19 +78,19 @@ export function getSafeRedirect(value: unknown, fallback = "/") {
   } catch {
     return fallback;
   }
-  // "//evil.com" и "https://evil.com" дадут другой origin
+  // "//evil.com" and "https://evil.com" produce a different origin
   if (url.origin !== SAFE_REDIRECT_BASE) return fallback;
 
-  // Отдаём уже нормализованный путь, а не исходную строку
+  // Return the normalised path, not the original string
   return url.pathname + url.search + url.hash;
 }
 
 /**
- * Адрес аватара для <img>/<Image>.
- * Загруженные аватары бэкенд хранит как "/uploads/avatars/..." — отдаём их через наш
- * прокси "/api/uploads/...": так картинка идёт с того же домена, и next/image её
- * оптимизирует (картинки с localhost:3001 Next.js 16 по умолчанию не грузит).
- * Внешние ссылки (https://...) возвращаем как есть.
+ * Avatar URL for <img>/<Image>.
+ * The backend stores uploaded avatars as "/uploads/avatars/..."; we serve them through our
+ * "/api/uploads/..." proxy so the image comes from the same domain and next/image can
+ * optimise it (Next.js 16 refuses images from localhost:3001 by default).
+ * External links (https://...) are returned as is.
  */
 export function resolveAvatarUrl(url: string | null | undefined): string | null {
   if (!url) return null;

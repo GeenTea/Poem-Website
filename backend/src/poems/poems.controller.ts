@@ -17,8 +17,8 @@ import { UpdatePoemDto } from './dto/update-poem.dto';
 import { PoemsService } from './poems.service';
 import { OptionalStringQueryPipe } from './optional-string-query.pipe';
 
-// Права «автор / модератор» зависят от конкретного стиха, поэтому проверяются в сервисе.
-// Контроллер только требует вход (AuthGuard) и передаёт id пользователя из токена.
+// "Author / moderator" rights depend on the specific poem, so they're checked in the service.
+// The controller only requires login (AuthGuard) and passes the user id from the token.
 @Controller('poems')
 export class PoemsController {
   constructor(private readonly poemsService: PoemsService) {}
@@ -31,15 +31,15 @@ export class PoemsController {
 
   @Get('findall')
   findAll(
-    // Пайп: параметр-массив (?q=a&q=b) → 400, а не 500
+    // Pipe: an array param (?q=a&q=b) gives 400, not 500
     @Query('tag', new OptionalStringQueryPipe()) tag?: string,
     @Query('q', new OptionalStringQueryPipe()) q?: string,
-    @Query('author', new OptionalStringQueryPipe()) author?: string, // username автора — для страницы профиля
+    @Query('author', new OptionalStringQueryPipe()) author?: string, // author's username, for the profile page
   ) {
     return this.poemsService.findAll(tag, q, author);
   }
 
-  // Статические пути объявляем раньше путей с :id
+  // Static paths are declared before the :id ones
   @UseGuards(AuthGuard)
   @Get('mine')
   findMine(@Req() req: RequestWithUser) {

@@ -11,9 +11,9 @@ import { SearchUsersQueryDto } from './dto/search-users-query.dto';
 import { Prisma, type Role } from 'generated/prisma/client';
 
 /**
- * Логика управления пользователями: поиск (D) и смена роли (C). Бан — в admin-bans.service.ts.
- * Правила «кто кого может» — здесь, а не в контроллере (см. план, раздел «Правила»).
- * Каждое действие записывается в журнал через this.moderationLog.record(...).
+ * User management: search and role changes. Banning is in admin-bans.service.ts.
+ * The "who can act on whom" rules live here, not in the controller.
+ * Every action is written to the moderation log via this.moderationLog.record(...).
  */
 @Injectable()
 export class AdminUsersService {
@@ -61,7 +61,7 @@ export class AdminUsersService {
     });
   }
 
-  /** Роль того, кто делает запрос (из БД, как в RolesGuard — смена роли действует сразу) */
+  /** Role of the requester, read from the DB like RolesGuard does, so role changes apply immediately */
   async getRequesterRole(userId: string): Promise<Role> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -75,14 +75,14 @@ export class AdminUsersService {
     const { q, roles, page = 1, limit = 20 } = query;
 
     const where: Prisma.UserWhereInput = {
-      // Фильтр по ролям (страница Team): ?roles=MODERATOR,ADMIN
+      // Role filter for the Team page: ?roles=MODERATOR,ADMIN
       ...(roles?.length ? { role: { in: roles } } : {}),
       ...(q
         ? {
             OR: [
               { username: { contains: q, mode: 'insensitive' } },
               { displayName: { contains: q, mode: 'insensitive' } },
-              // Поиск по email — только админу: модератор не должен подбирать чужие адреса
+              // Email search is admin-only: moderators must not be able to probe for other people's addresses
               ...(requesterRole === 'ADMIN'
                 ? [
                     {

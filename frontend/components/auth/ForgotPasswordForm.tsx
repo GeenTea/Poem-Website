@@ -8,7 +8,7 @@ import { CODE_LENGTH, CodeInput, emptyCode } from "@/components/auth/CodeInput";
 
 type Step = "email" | "code" | "password";
 
-const RESEND_SECONDS = 60; // как пауза между письмами на бэкенде
+const RESEND_SECONDS = 60; // matches the backend's resend cooldown
 const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 128;
 
@@ -17,7 +17,7 @@ const inputClass =
 const primaryButton =
   "mt-2 w-full rounded-2xl bg-[var(--berry)] py-4 text-[18px] font-bold text-amber-50 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
-/** POST в наш API; возвращает JSON или бросает ошибку с текстом от сервера */
+/** POST to our API; returns JSON or throws with the server's error message */
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
@@ -33,8 +33,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 /**
- * Восстановление пароля в одной карточке, три шага:
- *   email → код из 6 цифр (из письма) → новый пароль ×2 → вход и главная.
+ * Password recovery in one card, three steps:
+ *   email -> 6-digit code -> new password (twice) -> signed in, redirect home.
  */
 export function ForgotPasswordForm() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Обратный отсчёт до повторной отправки кода
+  // Resend cooldown countdown
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -84,10 +84,10 @@ export function ForgotPasswordForm() {
     setPending(true);
     setError(null);
     try {
-      // Свой route handler: ставит cookie с токенами — пользователь сразу вошёл
+      // Our own route handler sets the token cookies, so the user is signed in right away
       await post("/api/auth/password/reset", { resetToken, password });
       router.replace("/");
-      router.refresh(); // обновить шапку: теперь она для вошедшего
+      router.refresh(); // re-render the header for the signed-in state
     } catch (err) {
       setError((err as Error).message);
       setPending(false);
@@ -152,7 +152,6 @@ export function ForgotPasswordForm() {
   );
 }
 
-/* ---------------- Шаг 1: email ---------------- */
 
 function EmailStep({
   email,
@@ -197,7 +196,6 @@ function EmailStep({
   );
 }
 
-/* ---------------- Шаг 2: код из 6 цифр ---------------- */
 
 function CodeStep({
   email,
@@ -267,7 +265,6 @@ function CodeStep({
   );
 }
 
-/* ---------------- Шаг 3: новый пароль ---------------- */
 
 function PasswordStep({ pending, onSubmit }: { pending: boolean; onSubmit: (password: string) => void }) {
   const [password, setPassword] = useState("");
@@ -338,7 +335,6 @@ function PasswordStep({ pending, onSubmit }: { pending: boolean; onSubmit: (pass
   );
 }
 
-/* ---------------- Индикатор шага ---------------- */
 
 function StepDots({ step }: { step: Step }) {
   const steps: Step[] = ["email", "code", "password"];

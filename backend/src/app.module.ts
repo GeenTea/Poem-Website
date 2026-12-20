@@ -18,7 +18,7 @@ import { ModerationModule } from './moderation/moderation.module';
 import { AdminModule } from './admin/admin.module';
 @Module({
   imports: [
-    // Лимиты частоты запросов для всех маршрутов (см. common/throttle.ts)
+    // Per-route rate limits for all routes (see common/throttle.ts)
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PoemsModule,
     UsersModule,
@@ -36,7 +36,7 @@ import { AdminModule } from './admin/admin.module';
   controllers: [AppController],
   providers: [
     AppService,
-    // Глобальный guard: проверяет лимиты на каждом запросе, при превышении — 429
+    // Global guard that enforces the limits on every request and answers 429 when exceeded
     { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
   ],
 })

@@ -24,7 +24,7 @@ export class CommentsService {
   ) {}
 
   async create(poemId: string, sub: string, dto: CreateCommentDto) {
-    // Стих забаненного автора скрыт — комментировать его нельзя (404, как будто стиха нет)
+    // A banned author's poem is hidden, so it can't be commented on (404, as if it didn't exist)
     const poem = await this.prisma.poem.findUnique({
       select: { id: true, authorId: true },
       where: {
@@ -54,7 +54,7 @@ export class CommentsService {
         },
       });
 
-      // Комментарий забаненного скрыт — отвечать на него нельзя
+      // A banned user's comment is hidden, so it can't be replied to
       if (!parent || parent.poemId !== poemId || parent.author.bannedAt) {
         throw new NotFoundException(
           `Parent comment with id ${dto.parentId} not found`,
@@ -79,7 +79,7 @@ export class CommentsService {
       },
     });
 
-    // Ответ — автору родительского комментария, обычный комментарий — автору стиха
+    // A reply notifies the parent comment's author; a top-level comment notifies the poem's author
     await this.notifications.notify({
       type: parentAuthorId ? 'COMMENT_REPLY' : 'POEM_COMMENT',
       recipientId: parentAuthorId ?? poem.authorId,
@@ -137,7 +137,7 @@ export class CommentsService {
           `You are not authorized to delete this comment`,
         );
       }
-      // Чужой комментарий — по иерархии, как у бана: модератор → только USER, админ → USER и MODERATOR
+      // Someone else's comment follows the ban hierarchy: moderator -> USER only, admin -> USER and MODERATOR
       assertCanModerateContent(user.role, comment.author.role);
     }
 
@@ -148,7 +148,7 @@ export class CommentsService {
           poemId: poemId,
         },
       });
-      // Автор удалил своё — не модерация, в журнал не пишем
+      // The author deleting their own comment isn't moderation, so no log entry
       if (!isAuthor) {
         await this.moderationLog.record(
           {
@@ -230,7 +230,7 @@ export class CommentsService {
       where: {
         poemId: poemId,
         parentId: null,
-        // Комментарии забаненных скрыты (данные не трогаем — разбан всё вернёт)
+        // Banned users' comments are hidden (data untouched, unbanning restores everything)
         author: { bannedAt: null },
       },
       include: {
@@ -267,7 +267,7 @@ export class CommentsService {
       throw new NotFoundException(`Poem with id ${poemId} not found`);
     }
 
-    // Комментарий забаненного по прямой ссылке тоже не отдаём — как и в списке
+    // A banned user's comment isn't served by direct link either, same as in the list
     const comment = await this.prisma.comment.findFirst({
       where: {
         id: commentId,

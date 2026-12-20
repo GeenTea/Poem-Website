@@ -1,8 +1,8 @@
 export default function PoemsPage() {
   return (
     <main>
-      <h1>Все стихи</h1>
-      {/* TODO: реализовать */}
+      <h1>All poems</h1>
+      {/* TODO: implement */}
     </main>
   );
 }

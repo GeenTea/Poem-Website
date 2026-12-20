@@ -1,4 +1,4 @@
-// Модуль только для сервера: импорт из клиентского компонента сломает сборку с понятной ошибкой
+// Server-only module: importing it from a client component fails the build with a clear error
 import "server-only";
 
 import type { Poem, Tag } from "@/types/poem";
@@ -52,14 +52,14 @@ export async function getPoems(filters: PoemFilters ={}): Promise<Poem[]> {
   return dtos.map(toPoem);
 }
 
-/** Опубликованный стих (для всех) */
+/** A published poem (visible to everyone) */
 export async function getPoem(id: string): Promise<Poem> {
   return toPoem(await fetchPoemById(id));
 }
 
 /**
- * Стих для просмотра текущим пользователем: сначала публичный, а если его нет (404) —
- * приватный (черновик автора или скрытый — автору/модератору). Нет доступа → ApiError 404.
+ * Poem for the current viewer: the public one first, and if it's not there (404),
+ * the private one (author's draft, or hidden one for author/moderator). No access -> ApiError 404.
  */
 export async function getPoemForViewer(id: string): Promise<Poem> {
   try {
@@ -72,51 +72,51 @@ export async function getPoemForViewer(id: string): Promise<Poem> {
   }
 }
 
-/** Все стихи текущего пользователя (любой статус). Гость → пустой список */
+/** All poems of the current user (any status). Guest -> empty list */
 export async function getMyPoems(): Promise<Poem[]> {
   const token = await getAccessToken();
   if (!token) return [];
   return (await fetchMyPoems(token)).map(toPoem);
 }
 
-/** Теги, у которых есть стихи — для фильтра на главной */
+/** Tags that have poems, for the filter on the home page */
 export async function getTags(): Promise<Tag[]>{
   const dtos = await fetchTags()
   return dtos.filter((t) => t._count.poems > 0).map(({name, slug})=> ({name,slug}));
 }
 
-/** Все теги — для выбора в редакторе */
+/** All tags, for the editor's picker */
 export async function getAllTags(): Promise<Tag[]> {
   const dtos = await fetchTags();
   return dtos.map(({ name, slug }) => ({ name, slug })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Профиль автора по username. Нет такого → ApiError 404 */
+/** Author profile by username. Not found -> ApiError 404 */
 export function getAuthorProfile(username: string): Promise<AuthorProfile> {
   return fetchAuthorProfile(username);
 }
 
 export type FollowListKind = "followers" | "following";
 
-/** Подписчики или подписки пользователя (новые сверху) */
+/** Followers or following of a user (newest first) */
 export function getFollowList(userId: string, kind: FollowListKind): Promise<FollowUser[]> {
   return fetchFollowList(userId, kind);
 }
 
 /**
- * id всех, на кого подписан зритель. Нужен, чтобы в списке у каждого человека кнопка
- * сразу показывала Follow или Following — один запрос вместо отдельного на каждого.
+ * IDs of everyone the viewer follows. Lets the list render Follow/Following buttons
+ * right away, with one request instead of one per person.
  */
 export async function getViewerFollowingIds(viewerId: string): Promise<Set<string>> {
   try {
     const list = await fetchFollowList(viewerId, "following");
     return new Set(list.map((u) => u.id));
   } catch {
-    return new Set(); // не получилось — кнопки просто покажут Follow
+    return new Set(); // request failed, buttons just show Follow
   }
 }
 
-/** Подписан ли текущий пользователь на автора. Гость или ошибка → false */
+/** Whether the current user follows the author. Guest or error -> false */
 export async function getIsFollowing(authorId: string): Promise<boolean> {
   const token = await getAccessToken();
   if (!token) return false;
@@ -127,7 +127,7 @@ export async function getIsFollowing(authorId: string): Promise<boolean> {
   }
 }
 
-/** Лайкнул ли текущий пользователь стих. Гость или ошибка → false */
+/** Whether the current user liked the poem. Guest or error -> false */
 export async function getIsLiked(poemId: string): Promise<boolean> {
   const token = await getAccessToken();
   if (!token) return false;

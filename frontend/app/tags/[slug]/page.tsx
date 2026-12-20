@@ -3,8 +3,8 @@ export default async function TagPage(props: PageProps<"/tags/[slug]">) {
 
   return (
     <main>
-      <h1>Тег: {slug}</h1>
-      {/* TODO: реализовать */}
+      <h1>Tag: {slug}</h1>
+      {/* TODO: implement */}
     </main>
   );
 }

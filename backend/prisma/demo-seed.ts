@@ -1,11 +1,11 @@
 /**
- * Демо-данные для показа сайта (прод или локально): 12 авторов, стихи, лайки,
- * комментарии с ответами, лайки комментариев и подписки. Контент на английском.
+ * Demo content for showing the site off: 12 authors with poems, likes, threaded
+ * comments and follows.
  *
- * Запуск: pnpm seed:demo   (берёт DATABASE_URL из окружения или .env)
+ * Run with `pnpm seed:demo` (uses DATABASE_URL from the environment or .env).
  *
- * Безопасно для настоящих пользователей: трогает только демо-аккаунты (@example.com).
- * Повторный запуск пересоздаёт стихи демо-авторов (вместе с их лайками и комментариями).
+ * Only touches the @example.com demo accounts, so it's safe on a real database.
+ * Re-running recreates the demo authors' poems along with their likes and comments.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -19,10 +19,10 @@ const prisma = new PrismaClient({ adapter });
 const DEMO_PASSWORD = 'demo12345';
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY);
-// Не позже текущего момента — у свежих стихов комментарии не должны оказаться «в будущем»
+// Never later than now, so comments on fresh poems don't end up in the future
 const notInFuture = (date: Date) => new Date(Math.min(date.getTime(), Date.now()));
 
-// Предсказуемый генератор случайных чисел: при каждом запуске одинаковые лайки и комментарии
+// Seeded PRNG so every run produces the same likes and comments
 function createRandom(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -36,7 +36,6 @@ const randomInt = (min: number, maxExclusive: number) => min + Math.floor(random
 const pick = <T>(list: T[]) => list[randomInt(0, list.length)];
 const shuffle = <T>(list: T[]) => [...list].sort(() => random() - 0.5);
 
-// ---------- Авторы ----------
 
 const users = [
   { username: 'demo', displayName: 'Demo Reader', bio: 'A guest account for exploring Poem Nest. Feel free to look around.' },
@@ -53,7 +52,6 @@ const users = [
   { username: 'rosie.quinn', displayName: 'Rosie Quinn', bio: 'Childhood summers and the friends who made them.' },
 ].map((u) => ({ ...u, email: `${u.username.replace(/[._]/g, '-')}@example.com` }));
 
-// ---------- Стихи ----------
 
 type DemoPoem = { title: string; author: string; tags: string[]; daysAgo: number; content: string };
 
@@ -565,7 +563,6 @@ of rich.`,
   },
 ];
 
-// ---------- Комментарии ----------
 
 const comments = [
   'That last line stopped me cold.',
@@ -596,7 +593,6 @@ const replies = [
   'Glad it found you at the right time.',
 ];
 
-// ---------- Заполнение ----------
 
 async function seedTags() {
   for (const tag of tags) {
@@ -651,13 +647,13 @@ async function main() {
       },
     });
 
-    // Лайки: у каждого стиха своя «популярность» — от 20% до 90% читателей
+    // Likes: each poem gets its own popularity, 20-90% of readers
     const popularity = 0.2 + random() * 0.7;
     await prisma.like.createMany({
       data: others.filter(() => random() < popularity).map((u) => ({ poemId: poem.id, userId: u.id })),
     });
 
-    // Комментарии: 1–4, иногда с ответом автора стиха
+    // Comments: 1-4, sometimes with a reply from the poem's author
     const commentAuthors = shuffle(others).slice(0, randomInt(1, 5));
     for (const commenter of commentAuthors) {
       const createdAt = notInFuture(new Date(publishedAt.getTime() + randomInt(1, 48) * 60 * 60 * 1000));
@@ -665,7 +661,7 @@ async function main() {
         data: { content: pick(comments), authorId: commenter.id, poemId: poem.id, createdAt },
       });
 
-      // Лайки комментария
+      // Comment likes
       await prisma.commentLike.createMany({
         data: shuffle(others.filter((u) => u.id !== commenter.id))
           .slice(0, randomInt(0, 5))

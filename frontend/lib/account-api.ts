@@ -1,20 +1,20 @@
-// Клиентский API настроек аккаунта (браузер). Токен добавляет прокси app/api/[...path].
+// Client API for account settings (browser). The token is added by the app/api/[...path] proxy.
 
-export const PASSWORD_MIN = 6; // как при регистрации
+export const PASSWORD_MIN = 6; // same as registration
 export const PASSWORD_MAX = 128;
-// Как USERNAME_PATTERN на бэкенде: a–z, 0–9, "_" и ".", 3–20 символов
+// Same as USERNAME_PATTERN on the backend: a-z, 0-9, "_" and ".", 3-20 chars
 export const USERNAME_PATTERN = /^[a-z0-9_.]{3,20}$/;
 
-/** Ошибка с текстом от сервера — тексты бэкенда уже понятны пользователю */
+/** Error carrying the server's message; backend messages are already user-friendly */
 export class AccountRequestError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-// Файл со всеми стихами: свой route handler, чтобы сохранился заголовок Content-Disposition
+// All-poems export has its own route handler to keep the Content-Disposition header
 export const EXPORT_URL = "/api/account/export";
-// Слово, которое нужно ввести для подтверждения удаления аккаунта
+// Word the user has to type to confirm account deletion
 export const DELETE_CONFIRM_WORD = "DELETE";
 
 async function send<T>(method: "POST" | "PATCH", path: string, body?: unknown, url = `/api/users/me${path}`): Promise<T> {
@@ -37,15 +37,15 @@ export const accountApi = {
 
   changeUsername: (username: string) => send<{ username: string }>("PATCH", "/username", { username }),
 
-  /** Шаг 1: код на текущую почту. Ответ — маска адреса, куда ушло письмо */
+  /** Step 1: code to the current email. Returns the masked address the email went to */
   sendEmailCode: () => send<{ ok: true; email: string }>("POST", "/email/code"),
-  /** Шаг 2: код → одноразовый токен */
+  /** Step 2: code -> one-time token */
   verifyEmailCode: (code: string) => send<{ emailToken: string }>("POST", "/email/verify", { code }),
-  /** Шаг 3: новая почта */
+  /** Step 3: new email */
   changeEmail: (emailToken: string, newEmail: string) =>
     send<{ email: string }>("PATCH", "/email", { emailToken, newEmail }),
 
-  /** Удалить аккаунт навсегда. Свой route handler: он же стирает cookie с токенами */
+  /** Delete the account permanently. Own route handler, it also clears the token cookies */
   deleteAccount: (password: string) => send<{ ok: true }>("POST", "", { password }, "/api/account/delete"),
 };
 

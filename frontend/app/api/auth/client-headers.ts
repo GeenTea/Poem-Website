@@ -1,9 +1,8 @@
-// Заголовки для запросов сервера Next → бэкенд.
-// (Не route.ts — значит, это обычный модуль, а не адрес API.)
+// Headers for Next server -> backend requests. Not a route.ts, so this is a plain module, not an API route.
 
 /**
- * Реальный IP посетителя. На Vercel его кладёт в X-Forwarded-For сама платформа
- * (первый адрес в списке), иначе берём X-Real-IP. Без них — null.
+ * Visitor's real IP. Vercel sets X-Forwarded-For itself (first address wins);
+ * otherwise fall back to X-Real-IP. Returns null if neither is present.
  */
 function clientIp(headers: Headers): string | null {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -12,11 +11,11 @@ function clientIp(headers: Headers): string | null {
 }
 
 /**
- * Общий контракт с бэкендом (rate limiting по IP клиента, см. docs/plans/security-hardening-plan.md):
- * - X-Client-IP — реальный IP посетителя (бэкенд сам видит только IP серверов Vercel);
- * - X-Proxy-Secret — общий секрет из env PROXY_SECRET. Бэкенд доверяет X-Client-IP,
- *   только если секрет совпал, — так посторонний не подделает свой IP, обходя лимиты.
- * Ставится на КАЖДЫЙ запрос к бэкенду из route handlers и proxy.ts.
+ * Shared contract with the backend (IP-based rate limiting):
+ * - X-Client-IP: the visitor's real IP (the backend only sees Vercel's server IPs);
+ * - X-Proxy-Secret: shared secret from env PROXY_SECRET. The backend trusts X-Client-IP
+ *   only when the secret matches, so nobody can spoof an IP to dodge the limits.
+ * Set on EVERY backend request from route handlers and proxy.ts.
  */
 export function backendHeaders(incoming: Headers): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -30,8 +29,8 @@ export function backendHeaders(incoming: Headers): Record<string, string> {
   return headers;
 }
 
-// Для входа/регистрации/сброса пароля: чтобы в «Активных сеансах» было
-// «Chrome on Windows» и IP пользователя, дополнительно пересылаем User-Agent и X-Forwarded-For браузера.
+// For login/register/password reset: forward the browser's User-Agent and X-Forwarded-For
+// so "Active sessions" can show e.g. "Chrome on Windows" and the user's IP.
 export function clientHeaders(request: Request): Record<string, string> {
   const headers: Record<string, string> = backendHeaders(request.headers);
 
@@ -45,8 +44,8 @@ export function clientHeaders(request: Request): Record<string, string> {
 }
 
 /**
- * Для ответа об ошибке: пробрасываем Retry-After от бэкенда (ответ 429 при превышении лимита),
- * чтобы браузер знал, через сколько секунд можно повторить.
+ * For error responses: pass the backend's Retry-After (429 on rate limit) through
+ * so the browser knows how long to wait.
  */
 export function errorHeaders(response: Response): Record<string, string> {
   const retryAfter = response.headers.get("retry-after");

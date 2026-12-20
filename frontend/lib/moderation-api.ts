@@ -1,8 +1,8 @@
-// Модуль только для сервера: импорт из клиентского компонента сломает сборку с понятной ошибкой
+// Server-only module: importing it from a client component fails the build with a clear error
 import "server-only";
 
-// Серверные запросы модерации (Server Components): с токеном из cookie и без кэша.
-// Изменения из браузера — в lib/moderation-client-api.ts.
+// Server-side moderation requests (Server Components): with the cookie token, no caching.
+// Mutations from the browser live in lib/moderation-client-api.ts.
 import { getAccessToken } from "@/lib/auth";
 import { requestBackendHeaders } from "@/lib/backend-request-headers";
 import { ApiError } from "@/lib/poem-api";
@@ -41,17 +41,17 @@ export function fetchReports({ status, type, page }: { status: ReportStatus; typ
   return moderationRequest<Paginated<ModerationReport>>(`/reports?${params}`);
 }
 
-/** GET /moderation/log?page=&limit= — только админ */
+/** GET /moderation/log?page=&limit= (admin only) */
 export function fetchModerationLog(page: number) {
   const params = new URLSearchParams({ page: String(page), limit: String(MODERATION_PAGE_SIZE) });
   return moderationRequest<Paginated<ModerationLogItem>>(`/moderation/log?${params}`);
 }
 
 /**
- * GET /admin/users?q=&page=&limit= — поиск пользователей (MODERATOR, ADMIN), новые сверху.
- * q ищет по username, displayName и email без учёта регистра; пустой q — все пользователи.
- * Пустую строку не отправляем: бэкенд отвечает на `q=` ошибкой 400.
- * limit — не больше 50 (ограничение бэкенда).
+ * GET /admin/users?q=&page=&limit= - user search (MODERATOR, ADMIN), newest first.
+ * q matches username, displayName and email case-insensitively; empty q returns everyone.
+ * Don't send an empty string: the backend answers `q=` with a 400.
+ * limit is capped at 50 by the backend.
  */
 export function searchUsers({
   q,

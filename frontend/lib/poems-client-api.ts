@@ -1,8 +1,8 @@
-// Клиентский API стихов (браузер). Все запросы идут через прокси app/api/[...path],
-// который добавляет токен из httpOnly-cookie и после изменений сбрасывает кэш ленты.
+// Client API for poems (browser). Everything goes through the app/api/[...path] proxy,
+// which adds the httpOnly-cookie token and invalidates the feed cache after mutations.
 import type { PoemDto } from "@/lib/poem-api";
 
-/** Статус, который можно выбрать в редакторе. Скрытие — отдельными hide/unhide */
+/** Status selectable in the editor. Hiding is done via separate hide/unhide calls */
 export type EditableStatus = "DRAFT" | "PUBLISHED";
 
 export const POEM_TITLE_MAX_LENGTH = 200;
@@ -35,18 +35,18 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
 const enc = encodeURIComponent;
 
 export const poemsApi = {
-  /** POST /poems — автор берётся из токена */
+  /** POST /poems - the author comes from the token */
   create: (input: PoemInput) =>
     send<PoemDto>("", { method: "POST", body: JSON.stringify(input) }),
 
-  /** PATCH /poems/:id — только автор */
+  /** PATCH /poems/:id - author only */
   update: (id: string, input: Partial<PoemInput>) =>
     send<PoemDto>(`/${enc(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
 
-  /** PATCH /poems/:id/hide — автор, модератор, админ */
+  /** PATCH /poems/:id/hide - author, moderator, admin */
   hide: (id: string) => send<PoemDto>(`/${enc(id)}/hide`, { method: "PATCH" }),
 
-  /** PATCH /poems/:id/unhide — модератор/админ; автор — если скрывал сам */
+  /** PATCH /poems/:id/unhide - moderator/admin; the author only if they hid it themselves */
   unhide: (id: string) => send<PoemDto>(`/${enc(id)}/unhide`, { method: "PATCH" }),
 };
 

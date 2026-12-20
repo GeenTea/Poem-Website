@@ -3,8 +3,8 @@ import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsOptional, IsString, MaxLeng
 import { EDITABLE_POEM_STATUSES, trim } from './create-poem.dto';
 import type { EditablePoemStatus } from './create-poem.dto';
 
-// Те же правила, что в CreatePoemDto, но все поля необязательны.
-// (PartialType из @nestjs/mapped-types сделал бы это за нас, но пакет не установлен.)
+// Same rules as CreatePoemDto, but every field is optional.
+// (PartialType from @nestjs/mapped-types would do this, but the package isn't installed.)
 export class UpdatePoemDto {
   @IsOptional()
   @Transform(trim)
@@ -20,7 +20,7 @@ export class UpdatePoemDto {
   @MaxLength(20000)
   content?: string;
 
-  // Передали массив — набор тегов стиха заменяется ровно на него ([] — убрать все теги)
+  // If an array is passed, the poem's tag set is replaced with exactly that ([] removes all tags)
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(5)

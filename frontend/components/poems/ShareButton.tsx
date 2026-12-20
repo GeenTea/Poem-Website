@@ -12,7 +12,7 @@ export function ShareButton({ title }: { title: string }) {
       try {
         await navigator.share({ title, url });
       } catch {
-        // пользователь закрыл окно — ничего не делаем
+        // user dismissed the share sheet; nothing to do
       }
       return;
     }
@@ -22,7 +22,7 @@ export function ShareButton({ title }: { title: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // буфер обмена недоступен
+      // clipboard unavailable
     }
   }
 

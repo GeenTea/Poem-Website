@@ -11,7 +11,7 @@ type Props = {
   disabled?: boolean;
 };
 
-/** Чипы всех тегов: невыбранный — стеклянная пилюля с «+», выбранный — в цвете berry с «✓» */
+/** Chips for all tags: unselected is a glass pill with "+", selected is berry with "✓" */
 export function TagPicker({ tags, selected, max, onToggle, disabled }: Props) {
   const full = selected.length >= max;
 

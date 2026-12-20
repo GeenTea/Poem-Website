@@ -15,7 +15,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import type { ClientInfo } from './client-info';
 import { ACCOUNT_SUSPENDED } from './account-suspended';
 
-// Сколько живёт сессия (и refresh-токен)
+// How long a session (and its refresh token) lives
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 const hashToken = (token: string) =>
@@ -23,8 +23,8 @@ const hashToken = (token: string) =>
 
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
-// Хэш случайного пароля с теми же параметрами argon2, что у настоящих (m=64 МБ, t=3, p=4):
-// проверка против него занимает столько же времени, сколько обычный вход
+// Hash of a random password with the same argon2 params as real ones (m=64 MB, t=3, p=4):
+// verifying against it takes as long as a normal login
 const DUMMY_PASSWORD_HASH =
   '$argon2id$v=19$m=65536,p=4,t=3$rZVRLHK3I6eQbohqiimWLw$YZViuLJ1ps2qK9Suj8vOMUuL03UATKTe7yjzYq1T0xE';
 
@@ -43,7 +43,7 @@ export class AuthService {
       throw new ConflictException('This email is exist');
     }
 
-    // Занятый username раньше падал в базе с 500 — проверяем заранее и отвечаем 409
+    // A taken username used to fail in the DB with a 500, so check up front and answer 409
     const usernameTaken = await this.prisma.user.findUnique({
       where: { username: dto.username },
       select: { id: true },
@@ -67,9 +67,9 @@ export class AuthService {
   async login(dto: LoginDto, client: ClientInfo) {
     const user = await this.usersService.findByEmail(dto.email);
 
-    // Нет такого пользователя — всё равно проверяем пароль (против фиктивного хэша):
-    // иначе ответ приходил бы заметно быстрее и выдавал, что аккаунта нет.
-    // Сообщение одно и то же для обоих случаев.
+    // If the user doesn't exist we still verify the password (against the dummy hash);
+    // otherwise the response would be noticeably faster and reveal that the account doesn't exist.
+    // Same message in both cases.
     const isPasswordValid = await argon2.verify(
       user?.passwordHash ?? DUMMY_PASSWORD_HASH,
       dto.password,
@@ -79,8 +79,8 @@ export class AuthService {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
 
-    // Бан проверяем только после пароля — иначе по ответу можно было бы узнать,
-    // что аккаунт существует и забанен
+    // Check the ban only after the password, otherwise the response would reveal
+    // that the account exists and is banned
     if (user.bannedAt) {
       throw new ForbiddenException(ACCOUNT_SUSPENDED);
     }
@@ -135,11 +135,11 @@ export class AuthService {
   }
 
   /**
-   * Новый accessToken по refreshToken той же сессии.
-   * Refresh-токен НЕ меняем (без ротации): браузер часто шлёт несколько запросов сразу,
-   * и при ротации второй запрос пришёл бы со старым, уже недействительным токеном —
-   * пользователя бы «выкинуло». Защита держится на том, что токен в httpOnly-cookie,
-   * живёт 30 дней и сессию можно закрыть (выход, «выйти на других устройствах», смена пароля).
+   * New accessToken for the refreshToken's session.
+   * The refresh token is NOT rotated: browsers often fire several requests at once, and with rotation
+   * the second one would carry the already-invalidated old token and the user would get logged out.
+   * Safety relies on the token living in an httpOnly cookie for 30 days and on sessions being
+   * revocable (logout, "log out other devices", password change).
    */
   async refresh(refreshToken: string) {
     const session = await this.prisma.session.findFirst({
@@ -155,7 +155,7 @@ export class AuthService {
       throw new UnauthorizedException('Session expired. Please sign in again.');
     }
 
-    // Сессии забаненного отзываются при бане; проверка — на всякий случай
+    // Sessions are revoked on ban; this check is just a safety net
     if (session.user.bannedAt) {
       throw new ForbiddenException(ACCOUNT_SUSPENDED);
     }
@@ -168,7 +168,7 @@ export class AuthService {
     return { accessToken: this.createAccessToken(session.userId, session.id) };
   }
 
-  /** Новая сессия + пара токенов — как при входе. Используется после смены пароля */
+  /** New session plus a token pair, same as login. Used after a password change */
   async issueTokens(userId: string, client: ClientInfo) {
     const { session, refreshToken } = await this.createSession(userId, client);
     const accessToken = this.createAccessToken(userId, session.id);

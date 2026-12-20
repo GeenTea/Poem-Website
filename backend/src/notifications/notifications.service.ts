@@ -13,8 +13,8 @@ export interface NotifyInput {
     reportId?: string | null;
 }
 
-// Для этих типов действие можно отменить (unlike / unfollow) и повторить —
-// держим не больше одного уведомления на пару «кто → что».
+// These types can be undone (unlike / unfollow) and repeated,
+// so keep at most one notification per "who -> what" pair.
 const TOGGLE_TYPES: NotificationType[] = ['POEM_LIKE', 'COMMENT_LIKE', 'FOLLOW'];
 
 @Injectable()
@@ -24,11 +24,11 @@ export class NotificationsService {
     constructor(private readonly prisma: PrismaService) {}
 
     /**
-     * Создаёт уведомление. Никогда не бросает исключение: если уведомление не
-     * записалось, лайк/комментарий/подписка всё равно должны пройти.
+     * Creates a notification. Never throws: if it fails to save,
+     * the like/comment/follow must still go through.
      */
     async notify(input: NotifyInput) {
-        if (input.recipientId === input.actorId) return; // себе не уведомляем
+        if (input.recipientId === input.actorId) return; // no self-notifications
 
         const data = {
             type: input.type,
@@ -52,7 +52,7 @@ export class NotificationsService {
         }
     }
 
-    /** Убирает уведомление, когда действие отменили (unlike, unfollow). */
+    /** Removes the notification when the action is undone (unlike, unfollow). */
     async retract(input: NotifyInput) {
         try {
             await this.prisma.notification.deleteMany({
@@ -73,7 +73,7 @@ export class NotificationsService {
         const safePage = Math.max(page, 1);
         const take = Math.min(Math.max(limit, 1), MAX_LIMIT);
 
-        // Берём на одну запись больше, чтобы понять, есть ли следующая страница
+        // Fetch one extra row to know whether there is a next page
         const rows = await this.prisma.notification.findMany({
             where: { recipientId: userId },
             orderBy: { createdAt: 'desc' },
@@ -89,7 +89,7 @@ export class NotificationsService {
                 },
                 poem: { select: { id: true, title: true } },
                 comment: { select: { id: true, content: true, poemId: true } },
-                // targetUser — на кого жалоба (для жалобы на пользователя другой ссылки нет)
+                // targetUser: who was reported (a user report has no other link)
                 report: {
                     select: {
                         id: true,
@@ -122,7 +122,7 @@ export class NotificationsService {
         });
 
         if (count === 0) {
-            // Либо уже прочитано, либо чужое/несуществующее
+            // Either already read, or someone else's / doesn't exist
             const exists = await this.prisma.notification.findFirst({
                 where: { id, recipientId: userId },
                 select: { id: true },
@@ -148,7 +148,7 @@ export class NotificationsService {
               id: { not: input.actorId } },
               select: { id: true },
           });
-          // createMany — одна вставка на всех вместо цикла из create
+          // createMany: one insert for everyone instead of a loop of creates
           await this.prisma.notification.createMany({
               data: moderators.map((m) => ({   type: input.type,
                   recipientId: m.id,
@@ -159,7 +159,7 @@ export class NotificationsService {
                 })),
           });
       } catch (error) {
-          this.logger.error(`Failed to notify moderators about ${input.type}`, error);   // жалоба должна сохраниться, даже если уведомление нет
+          this.logger.error(`Failed to notify moderators about ${input.type}`, error);   // the report must be saved even if the notification fails
       }
   }
 }

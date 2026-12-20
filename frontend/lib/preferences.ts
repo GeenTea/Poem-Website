@@ -1,10 +1,10 @@
-// Модуль только для сервера: импорт из клиентского компонента сломает сборку с понятной ошибкой
+// Server-only module: importing it from a client component fails the build with a clear error
 import "server-only";
 
 import { cookies } from "next/headers";
 
-// Настройки оформления. Хранятся в cookie (а не в localStorage), чтобы сервер сразу
-// отдавал страницу в нужной теме и с нужным размером шрифта — без мигания при загрузке.
+// Appearance settings. Stored in cookies (not localStorage) so the server can render
+// the page with the right theme and font size straight away, with no flash on load.
 
 export type Theme = "light" | "dark";
 export type PoemSize = "s" | "m" | "l";
@@ -22,7 +22,7 @@ export interface Preferences {
   poemSize: PoemSize;
 }
 
-/** Только на сервере. Неизвестное значение в cookie → значение по умолчанию */
+/** Server only. Unknown cookie value -> default */
 export async function getPreferences(): Promise<Preferences> {
   const store = await cookies();
   const theme = store.get(THEME_COOKIE)?.value as Theme | undefined;

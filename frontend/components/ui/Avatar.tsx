@@ -6,8 +6,8 @@ const sizes = {
   md: { box: "size-9 text-sm", px: 36 },
   lg: { box: "size-14 text-lg", px: 56 },
   xl: { box: "size-20 text-2xl", px: 80 },
-  // Адаптивный: 56px на телефоне, 176px на широком экране (боковая карточка модерации).
-  // Картинку грузим под большой размер, чтобы на десктопе она была чёткой
+  // Responsive: 56px on phones, 176px on wide screens (moderation side card).
+  // Load the image at the large size so it stays sharp on desktop
   hero: { box: "size-14 text-lg lg:size-44 lg:text-5xl", px: 176 },
 };
 

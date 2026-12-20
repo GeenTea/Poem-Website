@@ -1,9 +1,9 @@
 /**
- * Выдаёт пользователю роль ADMIN. Нужен один раз — чтобы появился первый админ
- * (дальше роли раздаёт сам админ на странице /moderation/team).
+ * Grants the ADMIN role to a user. Needed once to bootstrap the first admin;
+ * after that admins hand out roles on /moderation/team.
  *
- * Запуск:  pnpm make-admin you@example.com
- * Против прод-базы — как демо-сид: сначала $env:DATABASE_URL="<DATABASE_PUBLIC_URL>".
+ * Usage:  pnpm make-admin you@example.com
+ * For the prod DB, same as the demo seed: set $env:DATABASE_URL="<DATABASE_PUBLIC_URL>" first.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';

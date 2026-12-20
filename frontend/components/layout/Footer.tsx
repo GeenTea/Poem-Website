@@ -1,5 +1,5 @@
 export function Footer() {
-  // TODO: реализовать
+  // TODO: implement
   return null;
 }
 

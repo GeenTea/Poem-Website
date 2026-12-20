@@ -43,7 +43,7 @@ export class ReportsController {
     return this.reportsService.getReportById(id);
   }
 
-  // Разбор жалобы: { action: 'DISMISS' | 'REMOVE_CONTENT' | 'BAN_USER', note? }
+  // Resolve a report: { action: 'DISMISS' | 'REMOVE_CONTENT' | 'BAN_USER', note? }
   @Post(':id/resolve')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('ADMIN', 'MODERATOR')
@@ -55,7 +55,7 @@ export class ReportsController {
     return this.reportsService.resolveReport(id, req.user.sub, dto);
   }
 
-  // Удалить жалобу (стирает историю) — только админ, с записью в журнал
+  // Delete a report (erases the history): admin only, written to the log
   @Delete(':id')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('ADMIN')

@@ -9,9 +9,9 @@ export interface MailMessage {
 }
 
 /**
- * Отправка писем через SMTP (nodemailer). Настройки — в backend/.env:
- *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM (необязательно SMTP_SECURE=true для порта 465)
- * Если SMTP_HOST не задан (разработка) — письмо не отправляется, а печатается в консоль бэкенда.
+ * Sends email over SMTP (nodemailer). Configured in backend/.env:
+ *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM (optionally SMTP_SECURE=true for port 465)
+ * If SMTP_HOST is not set (development), the email isn't sent but printed to the backend console.
  */
 @Injectable()
 export class MailService {
@@ -25,7 +25,7 @@ export class MailService {
             ? nodemailer.createTransport({
                   host,
                   port: Number(process.env.SMTP_PORT ?? 587),
-                  secure: process.env.SMTP_SECURE === 'true', // true для 465, false для 587 (STARTTLS)
+                  secure: process.env.SMTP_SECURE === 'true', // true for 465, false for 587 (STARTTLS)
                   auth: process.env.SMTP_USER
                       ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
                       : undefined,

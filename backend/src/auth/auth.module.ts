@@ -12,8 +12,8 @@ import { JWT_ALGORITHM, getJwtSecret } from 'src/common/jwt-secret';
 @Module({
   imports: [
     UsersModule,
-    // registerAsync: секрет читается при создании модуля, а не при импорте файла —
-    // .env к этому моменту точно загружен. Нет секрета → приложение не стартует.
+    // registerAsync: the secret is read when the module is created, not when the file is imported,
+    // so .env is guaranteed to be loaded. No secret means the app won't start.
     JwtModule.registerAsync({
       global: true,
       useFactory: () => ({
@@ -22,7 +22,7 @@ import { JWT_ALGORITHM, getJwtSecret } from 'src/common/jwt-secret';
           expiresIn: '1h',
           algorithm: JWT_ALGORITHM,
         },
-        // Принимаем только HS256 — токен с другим алгоритмом (например, "none") отклоняется
+        // HS256 only: a token signed with any other algorithm (e.g. "none") is rejected
         verifyOptions: {
           algorithms: [JWT_ALGORITHM],
         },

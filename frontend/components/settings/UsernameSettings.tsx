@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { USERNAME_PATTERN, accountApi, errorText } from "@/lib/account-api";
 import { Field, FormMessage, SectionHeader, inputClass, primaryButton } from "./ui";
 
-/** Смена username. Хранится в нижнем регистре — приводим так же, как бэкенд */
+/** Change username. Stored lowercase, so normalize the same way as the backend */
 export function UsernameSettings({ username }: { username: string }) {
   const router = useRouter();
   const [value, setValue] = useState(username);
@@ -30,7 +30,7 @@ export function UsernameSettings({ username }: { username: string }) {
       setCurrent(user.username);
       setValue(user.username);
       setSuccess(`Your username is now @${user.username}.`);
-      router.refresh(); // шапка и ссылки на профиль — с новым username
+      router.refresh(); // header and profile links pick up the new username
     } catch (err) {
       setError(errorText(err));
     } finally {

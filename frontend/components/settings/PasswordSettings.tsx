@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { PASSWORD_MAX, PASSWORD_MIN, accountApi, errorText } from "@/lib/account-api";
 import { Field, FormMessage, PasswordInput, SectionHeader, primaryButton } from "./ui";
 
-/** Смена пароля: текущий пароль, затем новый два раза */
+/** Change password: current password, then the new one twice */
 export function PasswordSettings() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

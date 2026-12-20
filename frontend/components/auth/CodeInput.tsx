@@ -4,14 +4,14 @@ import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 
 export const CODE_LENGTH = 6;
 
-/** Пустой код: 6 пустых клеток */
+/** Empty code: 6 empty cells */
 export const emptyCode = () => Array<string>(CODE_LENGTH).fill("");
 
 type Props = {
-  /** Цифры по клеткам, "" — пустая клетка */
+  /** Digits per cell, "" for an empty cell */
   value: string[];
   onChange: (digits: string[]) => void;
-  /** Вызывается, когда заполнены все 6 клеток — можно сразу проверять */
+  /** Fires once all 6 cells are filled, so the caller can verify right away */
   onComplete?: (code: string) => void;
   disabled?: boolean;
   hasError?: boolean;
@@ -19,14 +19,14 @@ type Props = {
 };
 
 /**
- * Поле для 6-значного кода из письма: 6 клеток, курсор сам переходит дальше,
- * Backspace возвращает назад, код можно вставить целиком (Ctrl+V в любую клетку),
- * а телефон может подставить его из письма сам (autoComplete="one-time-code").
+ * 6-digit code input: focus advances automatically, Backspace moves back,
+ * a full code can be pasted into any cell, and phones can autofill it from
+ * the email (autoComplete="one-time-code").
  */
 export function CodeInput({ value, onChange, onComplete, disabled, hasError, autoFocus }: Props) {
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
 
-  // Записать цифры начиная с клетки index; когда заполнены все — onComplete
+  // Write digits starting at cell `index`; call onComplete once all cells are filled
   function fill(index: number, text: string) {
     const clean = text.replace(/\D/g, "").slice(0, CODE_LENGTH - index);
     if (!clean) return;

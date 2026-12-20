@@ -2,12 +2,12 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from 'src/prisma/prisma.service';
 import { describeUserAgent } from './user-agent';
 
-/** «Активные сеансы»: где пользователь сейчас вошёл, и выход на других устройствах */
+/** "Active sessions": where the user is logged in, and logging out other devices */
 @Injectable()
 export class SessionsService {
     constructor(private readonly prisma: PrismaService) {}
 
-    // Активная сессия = не отозвана и не истекла
+    // Active session = not revoked and not expired
     private activeWhere(userId: string) {
         return { userId, revokedAt: null, expiresAt: { gt: new Date() } };
     }
@@ -34,12 +34,12 @@ export class SessionsService {
     }
 
     async revoke(userId: string, currentSessionId: string, sessionId: string) {
-        // Текущую сессию закрывают через обычный выход (он ещё и cookie чистит)
+        // The current session is closed through the regular logout (which also clears the cookie)
         if (sessionId === currentSessionId) {
             throw new BadRequestException('Use logout to sign out of the current session');
         }
 
-        // userId в условии: чужую сессию «не найдём» — 404, а не 403, чтобы не выдавать, что она есть
+        // userId in the condition: someone else's session is "not found" (404, not 403) so we don't reveal it exists
         const { count } = await this.prisma.session.updateMany({
             where: { ...this.activeWhere(userId), id: sessionId },
             data: { revokedAt: new Date() },

@@ -7,20 +7,20 @@ import { reportsApi } from "@/lib/reports-api";
 type Props = {
   poemId: string;
   title: string;
-  /** Начало стиха — показываем в окне как цитату */
+  /** Start of the poem, shown as a quote in the dialog */
   excerpt: string;
   authorName: string;
 };
 
 /**
- * Кнопка «Report» под стихом. Страница показывает её только вошедшим и не автору.
- * После успешной жалобы кнопка становится «Reported» и больше не нажимается.
+ * "Report" button under a poem. Shown only to signed-in users who aren't the author.
+ * After a successful report it becomes "Reported" and is disabled.
  */
 export function ReportPoemButton({ poemId, title, excerpt, authorName }: Props) {
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(false);
 
-  // Вызывается окном. Ошибку не ловим — её покажет само окно.
+  // Called by the dialog; errors aren't caught here, the dialog shows them.
   async function submit(reason: string) {
     await reportsApi.create("POEM", poemId, reason);
     setOpen(false);

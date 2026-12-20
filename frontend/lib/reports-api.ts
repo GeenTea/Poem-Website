@@ -1,8 +1,8 @@
-// Клиентский API жалоб (браузер). Токен добавляет прокси app/api/[...path].
+// Client API for reports (browser). The token is added by the app/api/[...path] proxy.
 
 export type ReportableType = "COMMENT" | "POEM" | "USER";
 
-export const REPORT_MAX_LENGTH = 1000; // как @MaxLength в CreateReportDto
+export const REPORT_MAX_LENGTH = 1000; // same as @MaxLength in CreateReportDto
 
 export class ReportRequestError extends Error {
   constructor(public status: number) {
@@ -11,7 +11,7 @@ export class ReportRequestError extends Error {
 }
 
 export const reportsApi = {
-  /** POST /reports { type, targetId, reason } — как ждёт CreateReportDto */
+  /** POST /reports { type, targetId, reason }, as CreateReportDto expects */
   async create(type: ReportableType, targetId: string, reason: string) {
     const res = await fetch("/api/reports", {
       method: "POST",

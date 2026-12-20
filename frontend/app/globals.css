@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Телефоны и планшеты: узкий экран или сенсорный ввод. Здесь отключаем дорогое размытие
-   (backdrop-filter) — слабые телефоны пересчитывают его в каждом кадре прокрутки. */
+/* Phones and tablets (narrow screen or touch input): disable the expensive blur.
+   Weak phones recompute backdrop-filter on every scroll frame. */
 @custom-variant touch {
   @media (max-width: 767px) {
     @slot;
@@ -14,19 +14,16 @@
 :root {
   color-scheme: light;
 
-  /* Палитра */
   --cream: #fff7eb;
   --sand: #f9f0e0;
   --leaf: #a2ab73;
   --berry: #cc3a63;
 
-  /* Производные оттенки */
-  --leaf-deep: #7a8450;   /* оливковый для иконок: на кремовом хватает контраста */
+  --leaf-deep: #7a8450;   /* olive for icons: enough contrast on cream */
   --ink: #2f3122;
   --ink-muted: #5f6349;
-  --ink-strong: #000000;  /* самый контрастный текст (имя автора в карточке) */
+  --ink-strong: #000000;  /* highest-contrast text (author name on cards) */
 
-  /* Стекло */
   --glass: rgba(255, 255, 255, 0.45);
   --glass-strong: rgba(255, 255, 255, 0.55);
   --glass-border: rgba(47, 49, 34, 0.1);
@@ -35,53 +32,51 @@
   --shadow-glass: 0 10px 34px #5a482821;
   --glass-hover: rgba(162, 171, 115, 0.15);
   --glass-pill-hover: rgba(255, 255, 255, 0.8);
-  /* Градиент шапки: оттенок листа → песок → белый */
+  /* Header gradient: leaf tint to sand to white */
   --glass-bar-tint: rgba(162, 171, 115, 0.14);
   --glass-bar-mid: rgba(249, 240, 224, 0.5);
   --glass-bar-end: rgba(255, 255, 255, 0.4);
 
-  /* Семантические поверхности: в классах пишем bg-surface, bg-input-bg и т.п.,
-     а конкретный цвет зависит от темы (см. блок [data-theme="dark"] ниже) */
-  --surface-faint: rgba(255, 255, 255, 0.4);   /* едва заметная подложка (непрочитанное) */
-  --surface: rgba(255, 255, 255, 0.45);        /* плашка внутри карточки */
-  --surface-soft: rgba(255, 255, 255, 0.5);    /* цитата, поле комментария */
-  --input-bg: rgba(255, 255, 255, 0.6);        /* поля ввода; hover у вкладок */
-  --surface-strong: rgba(255, 255, 255, 0.7);  /* плотная карточка (настройки) */
-  --popover: rgba(255, 255, 255, 0.95);        /* выпадающие меню «⋯» */
-  --menu: var(--cream);                        /* меню пользователя, боковая панель */
-  --panel: rgba(255, 252, 245, 0.92);          /* glass-panel: окна и подсказки */
-  --hairline: rgba(47, 49, 34, 0.1);           /* тонкая рамка полей */
-  --rule: rgba(0, 0, 0, 0.25);                 /* разделитель <hr> в карточке */
-  --avatar-placeholder: #d9d9d9;               /* кружок аватара без картинки */
-  --halo: rgba(255, 255, 255, 0.7);            /* светлое кольцо вокруг аватара */
-  --scrim: #2f3122;                            /* затемнение поверх картинки */
-  --backdrop: rgba(47, 49, 34, 0.35);          /* фон за модальным окном */
+  /* Semantic surfaces: use bg-surface, bg-input-bg etc. in classes; the actual color depends
+     on the theme (see [data-theme="dark"] below) */
+  --surface-faint: rgba(255, 255, 255, 0.4);   /* barely visible backing (unread) */
+  --surface: rgba(255, 255, 255, 0.45);        /* inset block inside a card */
+  --surface-soft: rgba(255, 255, 255, 0.5);    /* quote, comment field */
+  --input-bg: rgba(255, 255, 255, 0.6);        /* inputs; tab hover */
+  --surface-strong: rgba(255, 255, 255, 0.7);  /* dense card (settings) */
+  --popover: rgba(255, 255, 255, 0.95);        /* dropdown "..." menus */
+  --menu: var(--cream);                        /* user menu, sidebar */
+  --panel: rgba(255, 252, 245, 0.92);          /* glass-panel: dialogs and tooltips */
+  --hairline: rgba(47, 49, 34, 0.1);           /* thin field border */
+  --rule: rgba(0, 0, 0, 0.25);                 /* <hr> divider in a card */
+  --avatar-placeholder: #d9d9d9;               /* avatar circle without an image */
+  --halo: rgba(255, 255, 255, 0.7);            /* light ring around an avatar */
+  --scrim: #2f3122;                            /* dimming over an image */
+  --backdrop: rgba(47, 49, 34, 0.35);          /* backdrop behind a modal */
   --panel-shadow: 0 12px 32px rgba(90, 72, 40, 0.16);
 
-  /* Роли */
   --accent: var(--berry);
   --accent-ink: #ffffff;
   --avatar-bg: var(--leaf);
 
-  /* Размер текста стихов (настройка «Poem text size», cookie poemSize).
-     --poem-text-size — полный текст (страница стиха, редактор), --poem-excerpt-size — отрывок в ленте.
-     Межстрочный интервал задан без единиц, поэтому растёт вместе с размером. */
+  /* Poem text size ("Poem text size" setting, poemSize cookie).
+     --poem-text-size is the full text (poem page, editor), --poem-excerpt-size the feed excerpt.
+     Line height is unitless so it scales with the size. */
   --poem-text-size: 1.25rem;
   --poem-excerpt-size: 0.875rem;
 }
 
-/* Тёмная тема: <html data-theme="dark">. Переопределяем только переменные —
-   все классы (bg-cream, text-ink, bg-surface…) подхватывают новые цвета сами.
-   :root[...] даёт селектору больший вес, чем просто :root. */
+/* Dark theme: <html data-theme="dark">. Only variables are overridden, so every class
+   (bg-cream, text-ink, bg-surface...) picks up the new colors. :root[...] outranks plain :root. */
 :root[data-theme="dark"] {
-  color-scheme: dark; /* тёмные полосы прокрутки и встроенные элементы форм */
+  color-scheme: dark; /* dark scrollbars and built-in form controls */
 
   --cream: #1d1b16;
   --sand: #26231c;
   --leaf: #9aa66a;
   --berry: #e0577d;
 
-  --leaf-deep: #b6c084;   /* на тёмном фоне «глубокий» оливковый должен быть светлее */
+  --leaf-deep: #b6c084;   /* olive has to be lighter on a dark background */
   --ink: #efe7d6;
   --ink-muted: #b4ab97;
   --ink-strong: #f7f0e1;
@@ -120,8 +115,8 @@
   --poem-excerpt-size: 0.8125rem;
 }
 
-/* m повторяем явно: так образец размера в настройках (обёртка с data-poem-size="m")
-   не наследует s/l от <html> */
+/* Repeat m explicitly so the size preview in settings (wrapper with data-poem-size="m")
+   doesn't inherit s/l from <html> */
 [data-poem-size="m"] {
   --poem-text-size: 1.25rem;
   --poem-excerpt-size: 0.875rem;
@@ -140,7 +135,6 @@ body {
   min-height: 100dvh;
 }
 
-/* Панель шапки */
 @utility glass-bar {
   background:
     linear-gradient(
@@ -155,14 +149,13 @@ body {
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
 
-  /* Шапка висит над прокручиваемой страницей — размытие оставляем, но полегче */
+  /* The header floats over scrolling content: keep the blur, but lighter */
   @variant touch {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
 }
 
-/* Круглая кнопка поиска и пилюля Write */
 @utility glass-pill {
   background: var(--glass-strong);
   border: 1px solid var(--glass-border);
@@ -181,14 +174,12 @@ body {
   }
 }
 
-/* Кружок с пером */
 @utility logo-mark {
   background: rgba(162, 171, 115, 0.22);
   border: 1px solid rgba(122, 132, 80, 0.3);
   box-shadow: var(--glass-highlight);
 }
 
-/* Видимый фокус с клавиатуры */
 @utility focus-ring {
   &:focus-visible {
     outline: 2px solid var(--berry);
@@ -202,14 +193,14 @@ body {
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
 
-  /* Карточки лежат на неподвижном фоне — без размытия на телефоне выглядят так же */
+  /* Cards sit on a static background, so they look the same without blur on phones */
   @variant touch {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
-/* backdrop-filter не поддерживается — делаем фон плотнее */
+/* No backdrop-filter support: make the background denser */
 @supports not (backdrop-filter: blur(1px)) {
   :root {
     --glass: rgba(255, 252, 245, 0.94);
@@ -227,47 +218,42 @@ body {
   box-shadow: var(--panel-shadow), var(--glass-highlight);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
-  /* Фон панели и так почти непрозрачный */
+  /* Panel background is almost opaque anyway */
   @variant touch {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
-/* Текст стиха: размер из настройки «Poem text size» */
 @utility poem-text {
   font-size: var(--poem-text-size);
   line-height: 2.1;
 }
 
-/* Отрывок стиха в карточке ленты */
 @utility poem-excerpt {
   font-size: var(--poem-excerpt-size);
   line-height: 2;
 }
 
-/* ---------- Модальные окна (<dialog class="modal">) ---------- */
 
-/* Фон за окном: затемнение + размытие всей страницы */
 dialog.modal::backdrop {
   background: var(--backdrop);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   animation: modal-fade 0.2s ease-out;
 
-  /* На телефоне только затемнение: размывать всю страницу слишком дорого */
+  /* Phones: dim only, blurring the whole page is too expensive */
   @variant touch {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
-/* Само окно плавно «всплывает» */
 dialog.modal[open] {
   animation: modal-pop 0.2s ease-out;
 }
 
-/* Пока окно открыто, страница под ним не прокручивается */
+/* Keep the page behind an open dialog from scrolling */
 html:has(dialog.modal[open]) {
   overflow: hidden;
 }
@@ -297,7 +283,6 @@ html:has(dialog.modal[open]) {
   --color-ink-muted: var(--ink-muted);
   --color-ink-strong: var(--ink-strong);
 
-  /* Семантические поверхности (меняются вместе с темой) */
   --color-surface-faint: var(--surface-faint);
   --color-surface: var(--surface);
   --color-surface-soft: var(--surface-soft);

@@ -2,9 +2,9 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { backendHeaders } from "../client-headers";
 
-// Выход: закрываем сессию на бэкенде и чистим cookie.
-// Если accessToken истёк, proxy.ts уже обновил его по refreshToken до этого обработчика,
-// так что сессия на бэкенде тоже будет закрыта. Cookie чистим в любом случае.
+// Logout: close the session on the backend and clear the cookies.
+// If the accessToken expired, proxy.ts has already refreshed it before we get here,
+// so the backend session is closed too. Cookies are cleared either way.
 export async function POST(request: Request){
     const cookieStore = await cookies()
     const token = cookieStore.get("accessToken")?.value

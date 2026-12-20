@@ -202,7 +202,7 @@ function CommentItem({ comment, poemId, viewer, onUpdated, onDeleted, onCountCha
     setError(null);
     try {
       const data = await commentsApi.replies(poemId, comment.id);
-      setReplies([...data].reverse()); // бэкенд отдаёт desc, в ветке читаем сверху вниз
+      setReplies([...data].reverse()); // backend returns desc; a thread reads top to bottom
       setRepliesOpen(true);
     } catch (err) {
       setError(commentErrorMessage(err));
@@ -235,14 +235,14 @@ function CommentItem({ comment, poemId, viewer, onUpdated, onDeleted, onCountCha
     }
   }
 
-  // Жалоба: пункт «Report» в меню открывает окно ReportDialog
+  // Report: the "Report" menu item opens ReportDialog
   function handleReport() {
     setError(null);
     setNotice(null);
     setReportOpen(true);
   }
 
-  // Вызывается окном. Ошибку не ловим — её покажет само окно и останется открытым.
+  // Called by the dialog; errors aren't caught here, so the dialog stays open and shows them
   async function submitReport(reason: string) {
     await reportsApi.create("COMMENT", comment.id, reason);
     setReportOpen(false);
@@ -262,7 +262,7 @@ function CommentItem({ comment, poemId, viewer, onUpdated, onDeleted, onCountCha
     }
   }
 
-  // Гостю меню не показываем: и редактирование, и жалоба требуют входа
+  // No menu for guests: both editing and reporting need a login
   const menuItems: ActionMenuItem[] = [];
   if (viewer) {
     if (isOwner) menuItems.push({ label: "Edit", onSelect: () => setMode("edit") });
@@ -319,7 +319,7 @@ function CommentItem({ comment, poemId, viewer, onUpdated, onDeleted, onCountCha
       {error && <p className="mt-2 text-xs text-berry">{error}</p>}
       {notice && !error && <p className="mt-2 text-xs text-ink-muted">{notice}</p>}
 
-      {/* Рендерим, только пока открыто: так при каждом открытии поле пустое */}
+      {/* Render only while open so the field starts empty each time */}
       {reportOpen && (
         <ReportDialog
           title="Report this note"

@@ -1,9 +1,9 @@
-// Email храним в нижнем регистре и без пробелов по краям: «Eli@Test.dev » и «eli@test.dev» —
-// один и тот же адрес. Старые записи могли сохраниться в другом регистре, поэтому поиск
-// по email всё равно идёт без учёта регистра (mode: 'insensitive').
+// Emails are stored lowercase and trimmed: "Eli@Test.dev " and "eli@test.dev" are
+// the same address. Old rows may have been saved in another case, so email lookups
+// are still case-insensitive (mode: 'insensitive').
 
 export const normalizeEmail = (value: string) => value.trim().toLowerCase();
 
-/** Для @Transform в DTO: строку нормализуем, остальное оставляем валидаторам */
+/** For @Transform in DTOs: normalize strings, leave everything else to the validators */
 export const normalizeEmailTransform = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? normalizeEmail(value) : value;

@@ -12,7 +12,7 @@ export interface UserPreview {
   displayName: string | null;
 }
 
-/** Жалоба в списке модератора — ответ `GET /reports` (REPORT_INCLUDE в reports.service.ts) */
+/** Report in the moderator's list: response of `GET /reports` (REPORT_INCLUDE in reports.service.ts) */
 export interface ModerationReport {
   id: string;
   type: ReportType;
@@ -26,14 +26,14 @@ export interface ModerationReport {
     role: Role;
     bannedAt: string | null;
   };
-  /** null — комментарий удалён (или жалоба не на комментарий) */
+  /** null if the comment was deleted (or the report isn't about a comment) */
   comment: { id: string; content: string; author: UserPreview } | null;
-  /** У жалобы на комментарий — стих, под которым он */
+  /** For a comment report, the poem it belongs to */
   poem: { id: string; title: string; status: string } | null;
   resolvedBy: { id: string; username: string } | null;
 }
 
-/** Запись журнала модерации — ответ `GET /moderation/log` */
+/** Moderation log entry: response of `GET /moderation/log` */
 export interface ModerationLogItem {
   id: string;
   action: ModerationAction;
@@ -41,7 +41,7 @@ export interface ModerationLogItem {
   createdAt: string;
   reportId: string | null;
   actor: UserPreview;
-  /** null — пользователя удалили */
+  /** null if the user was deleted */
   targetUser: UserPreview | null;
 }
 
@@ -52,7 +52,7 @@ export interface Paginated<T> {
   limit: number;
 }
 
-/** Пользователь в поиске модератора — ответ `GET /admin/users` */
+/** User in the moderator's search: response of `GET /admin/users` */
 export interface AdminUser {
   id: string;
   username: string;
@@ -62,6 +62,6 @@ export interface AdminUser {
   bannedAt: string | null;
   createdAt: string;
   poemsCount: number;
-  /** Сколько жалоб подано на этого пользователя (на него самого, его стихи и комментарии) */
+  /** Number of reports filed against this user (the user, their poems and comments) */
   reportsCount: number;
 }

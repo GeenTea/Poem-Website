@@ -10,7 +10,7 @@ export interface Author {
   avatarUrl: string | null;
 }
 
-/** DRAFT — черновик (видит только автор), PUBLISHED — опубликован, ARCHIVED — скрыт */
+/** DRAFT is visible only to the author, PUBLISHED is public, ARCHIVED is hidden */
 export type PoemStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED";
 
 export interface Poem {
@@ -18,10 +18,10 @@ export interface Poem {
   title: string;
   text: string;
   status: PoemStatus;
-  /** Дата публикации; у черновика — дата создания */
+  /** Publish date; for a draft, the creation date */
   publishedAt: string;
   updatedAt: string;
-  /** Кто скрыл (автор или модератор); null — не скрыт */
+  /** Who hid it (author or moderator); null if not hidden */
   hiddenById: string | null;
   hiddenAt: string | null;
   readingMinutes: number;

@@ -10,8 +10,8 @@ import { FollowButton } from "@/components/authors/FollowButton";
 import { formatCount } from "@/lib/utils";
 import type { AuthorProfile } from "@/types/user";
 
-// Общая страница для /authors/[username]/followers и /following:
-// обе страницы отличаются только тем, какой список показать (kind).
+// Shared page for /authors/[username]/followers and /following;
+// the two differ only in which list (kind) they show.
 
 const card = "auth-card rounded-[28px] bg-[var(--glass)]";
 
@@ -20,7 +20,7 @@ const TABS: { kind: FollowListKind; label: string; empty: string }[] = [
   { kind: "following", label: "Following", empty: "Not following anyone yet." },
 ];
 
-/** Профиль или 404 (несуществующий автор) */
+/** Profile, or 404 for an unknown author */
 async function loadProfile(username: string): Promise<AuthorProfile> {
   try {
     return await getAuthorProfile(username);
@@ -30,7 +30,7 @@ async function loadProfile(username: string): Promise<AuthorProfile> {
   }
 }
 
-/** Заголовок вкладки: «Followers · Clara Wren». Запрос профиля мемоизируется вместе со страницей */
+/** Tab title like "Followers · Clara Wren"; the profile fetch is memoized with the page */
 export async function followListMetadata(username: string, kind: FollowListKind): Promise<Metadata> {
   const label = TABS.find((t) => t.kind === kind)!.label;
   try {
@@ -44,7 +44,7 @@ export async function followListMetadata(username: string, kind: FollowListKind)
 export async function FollowListPage({ username, kind }: { username: string; kind: FollowListKind }) {
   const [profile, viewer] = await Promise.all([loadProfile(username), getCurrentUser()]);
 
-  // Список и «на кого подписан зритель» — параллельно; гостю второе не нужно
+  // Fetch the list and the viewer's follows in parallel; guests don't need the latter
   const [people, viewerFollowing] = await Promise.all([
     getFollowList(profile.id, kind),
     viewer ? getViewerFollowingIds(viewer.id) : Promise.resolve(new Set<string>()),
@@ -74,7 +74,7 @@ export async function FollowListPage({ username, kind }: { username: string; kin
         </h1>
         <p className="mt-1 text-sm text-ink-muted">@{profile.username}</p>
 
-        {/* Вкладки-ссылки. replace — переключение вкладок не засоряет историю «Назад» */}
+        {/* Tab links; replace so switching tabs doesn't pollute Back history */}
         <nav aria-label="Connections" className="mt-5 flex gap-2">
           {TABS.map((tab) => {
             const active = tab.kind === kind;
@@ -114,7 +114,7 @@ export async function FollowListPage({ username, kind }: { username: string; kin
                     </span>
                   </Link>
 
-                  {/* Себе не подписываемся; гость — Follow ведёт на вход и обратно сюда */}
+                  {/* No follow button on yourself; for guests it links to login and back here */}
                   {isViewer ? (
                     <span className="shrink-0 text-xs text-ink-muted">You</span>
                   ) : viewer ? (

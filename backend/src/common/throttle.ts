@@ -8,13 +8,13 @@ import {
 import type { Request } from 'express';
 import { getRateLimitIp } from './client-ip';
 
-// Ограничение частоты запросов (@nestjs/throttler). Счётчик ведётся отдельно для каждого
-// маршрута и каждого IP клиента (ключ = класс + метод контроллера + IP). Хранится в памяти
-// процесса — для одного инстанса на Railway этого достаточно.
+// Rate limiting (@nestjs/throttler). Counted separately per route and per client IP
+// (key = controller class + method + IP). Kept in process memory, which is
+// enough for a single Railway instance.
 //
-// Два окна: «default» (60 с; для него ставится стандартный заголовок Retry-After) и «hour» (1 ч).
-// Обычные маршруты получают мягкие лимиты, вход/регистрация/коды из писем — строгие
-// через @StrictThrottle. Превышение — ответ 429 Too Many Requests.
+// Two windows: "default" (60 s; it gets the standard Retry-After header) and "hour" (1 h).
+// Regular routes get soft limits; login, registration and emailed codes get strict ones
+// via @StrictThrottle. Exceeding a limit returns 429 Too Many Requests.
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -24,9 +24,9 @@ const isRead = (context: ExecutionContext) => {
   return method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
 };
 
-// Мягкие лимиты на маршрут для одного IP. Чтение щедрое: страницы сервера Next (SSR) ходят
-// к нам напрямую с адресов Vercel без X-Client-IP, и много пользователей могут попасть
-// на один адрес. Опрос непрочитанных уведомлений — 2 запроса в минуту, лента — десятки.
+// Soft per-route limits for a single IP. Reads are generous: Next server-side rendering calls us
+// directly from Vercel addresses without X-Client-IP, so many users can share one address.
+// Polling unread notifications is 2 requests a minute; the feed is dozens.
 const READ_PER_MINUTE = 600;
 const WRITE_PER_MINUTE = 120;
 const READ_PER_HOUR = 20_000;
@@ -48,14 +48,14 @@ export const THROTTLER_OPTIONS: ThrottlerModuleOptions = {
   ],
 };
 
-/** Строгий лимит для маршрута: не больше perMinute запросов в минуту и perHour в час с одного IP */
+/** Strict limit for a route: at most perMinute requests per minute and perHour per hour from one IP */
 export const StrictThrottle = (perMinute: number, perHour: number) =>
   Throttle({
     default: { limit: perMinute, ttl: MINUTE },
     hour: { limit: perHour, ttl: HOUR },
   });
 
-/** ThrottlerGuard, который считает запросы по настоящему IP клиента (см. common/client-ip.ts) */
+/** ThrottlerGuard that counts requests by the real client IP (see common/client-ip.ts) */
 @Injectable()
 export class ClientIpThrottlerGuard extends ThrottlerGuard {
   protected getTracker(req: Record<string, any>): Promise<string> {

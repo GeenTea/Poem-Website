@@ -11,13 +11,13 @@ import { formatUnread } from '@/components/notifications/useUnreadCount';
 
 type SidebarProps = {
   user: User;
-  /** Непрочитанные уведомления — число на пункте «Notifications» */
+  /** Unread notifications, shown on the Notifications item */
   unread: number;
   open: boolean;
   onClose: () => void;
 }
 
-// Пункты меню. Иконка — сам компонент (не <Icon />), чтобы нарисовать его в .map()
+// Menu items. The icon is the component itself (not <Icon />) so .map() can render it
 const links = [
   { href: '/profile', label: 'Profile', icon: UserIcon },
   { href: '/notifications', label: 'Notifications', icon: Bell },
@@ -25,12 +25,12 @@ const links = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-// Только модераторам и админам — добавляется к links в компоненте
+// Moderators and admins only; appended to links in the component
 const moderationLink = { href: '/moderation', label: 'Moderation', icon: ShieldCheck };
 
 /**
- * Мобильное меню пользователя на весь экран.
- * Открывается кликом по аватару в шапке (только на узком экране — на широком есть выпадающее меню).
+ * Full-screen mobile user menu.
+ * Opened from the header avatar on narrow screens only; desktop has a dropdown.
  */
 export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -42,7 +42,7 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    // Модальное окно делает остальную страницу некликабельной — открываем только на телефоне
+    // A modal makes the rest of the page inert, so only open it on mobile
     const isMobile = window.matchMedia('(max-width: 767px)').matches;
 
     if (open && isMobile && !dialog.open) {
@@ -52,7 +52,7 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
     }
   }, [open]);
 
-  // /profile перенаправляет на /authors/<username> — считаем активным и его
+  // /profile redirects to /authors/<username>, so treat that as active too
   function isActive(href: string) {
     if (href === '/profile') return pathname === '/profile' || pathname === `/authors/${user.username}`;
     if (href === '/moderation') return pathname.startsWith('/moderation');
@@ -64,12 +64,11 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
       ref={dialogRef}
       onClose={onClose}
       aria-label="Menu"
-      // display (flex) задаём НЕ здесь, а на обёртке внутри: класс flex на <dialog>
-      // перебил бы display: none у закрытого окна, и оно было бы видно всегда
+      // display (flex) goes on the inner wrapper, not here: a flex class on <dialog>
+      // would override display: none and show the closed dialog
       className="modal m-0 h-dvh max-h-none w-screen max-w-none bg-menu p-0 text-ink"
     >
       <div className="flex min-h-full flex-col gap-6 px-5 pb-8 pt-5">
-        {/* ---------- Верхняя строка ---------- */}
         <div className="flex items-center justify-between">
           <span className="font-serif text-xl tracking-wide">Poem Nest</span>
           <button
@@ -82,18 +81,16 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* ---------- Карточка профиля ---------- */}
         <div className="auth-card flex flex-col items-center rounded-[24px] bg-[var(--glass)] px-6 py-7 text-center">
           <Avatar name={name} src={user.avatarUrl} size="xl" className="ring-4 ring-halo" />
           <p className="mt-4 font-serif text-2xl leading-tight">{name}</p>
           <p className="mt-1 text-sm text-ink-muted">@{user.username}</p>
         </div>
 
-        {/* ---------- Меню ---------- */}
         <nav aria-label="Account">
           <ul className="auth-card divide-y divide-[var(--glass-border)] overflow-hidden rounded-[24px] bg-[var(--glass)]">
             {menuLinks.map((link) => {
-              const Icon = link.icon; // с заглавной — иначе React примет <icon> за HTML-тег
+              const Icon = link.icon; // capitalized, or React treats <icon> as an HTML tag
               const active = isActive(link.href);
               return (
                 <li key={link.href}>
@@ -125,7 +122,6 @@ export default function Sidebar({ user, unread, open, onClose }: SidebarProps) {
           </ul>
         </nav>
 
-        {/* ---------- Выход: отдельно и внизу ---------- */}
         <div className="mt-auto">
           <LogoutButton className="glass-pill focus-ring flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-medium text-berry">
             <LogOut className="size-5" aria-hidden />

@@ -8,7 +8,7 @@ import { BanDialog } from "./BanDialog";
 type Props = {
   userId: string;
   targetName: string;
-  /** Забанен ли сейчас: решает, какую кнопку показать — Ban или Unban */
+  /** Whether the user is currently banned: decides between Ban and Unban */
   banned: boolean;
 };
 
@@ -16,8 +16,8 @@ const buttonBase =
   "focus-ring rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
- * Кнопка бана / разбана в строке пользователя. Рендерится только если зрителю это действие
- * разрешено (решает сервер-страница по ролям), сама права не проверяет.
+ * Ban / unban button in a user row. Rendered only if the viewer may do this
+ * (the server page decides from roles); it doesn't check permissions itself.
  */
 export function UserActions({ userId, targetName, banned }: Props) {
   const router = useRouter();
@@ -28,7 +28,7 @@ export function UserActions({ userId, targetName, banned }: Props) {
     if (banned) await moderationApi.unbanUser(userId);
     else await moderationApi.banUser(userId, reason);
     setOpen(false);
-    router.refresh(); // серверная страница перезагрузит список — бейдж Banned появится / пропадёт
+    router.refresh(); // the server page reloads the list; the Banned badge appears / disappears
   }
 
   return (

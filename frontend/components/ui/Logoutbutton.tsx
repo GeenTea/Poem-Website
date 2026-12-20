@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 type Props = {
     className?: string;
-    /** Содержимое кнопки (например, иконка + текст). По умолчанию — «Logout» */
+    /** Button content (e.g. icon + text). Defaults to "Logout" */
     children?: ReactNode;
 };
 

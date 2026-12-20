@@ -9,22 +9,22 @@ import { Role } from 'generated/prisma/client';
 export class RolesGuard implements CanActivate {
     constructor(
         private reflector: Reflector,
-        private prisma: PrismaService, // Инжектим призму для проверки по базе
+        private prisma: PrismaService, // used to check the role against the DB
     ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
-        // 1. Получаем роли, указанные в декораторе @Roles(...)
+        // Roles required by the @Roles(...) decorator
         const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
             context.getHandler(),
             context.getClass(),
         ]);
 
-        // Если роли не заданы, значит защита по ролям не требуется
+        // No roles specified, so no role protection is needed
         if (!requiredRoles) {
             return true;
         }
 
-        // 2. Получаем объект запроса и пользователя, которого туда записал AuthGuard
+        // Request object and the user that AuthGuard attached to it
         const request = context.switchToHttp().getRequest<RequestWithUser>();
         const user = request.user;
 
@@ -32,8 +32,7 @@ export class RolesGuard implements CanActivate {
             throw new UnauthorizedException('User is not authenticated');
         }
 
-        // 3. Запрос в базу данных для получения актуальной роли пользователя
-        // (Предполагаем, что у модели User в Prisma есть поле role, например 'ADMIN', 'MODERATOR', 'USER')
+        // Read the current role from the DB
         const dbUser = await this.prisma.user.findUnique({
             where: { id: user.sub },
             select: { role: true },
@@ -43,7 +42,7 @@ export class RolesGuard implements CanActivate {
             throw new ForbiddenException('User not found in the database');
         }
 
-        // 4. Проверяем, входит ли роль пользователя в список разрешенных
+        // Is the user's role in the allowed list?
         const hasRole = requiredRoles.includes(dbUser.role);
 
         if (!hasRole) {

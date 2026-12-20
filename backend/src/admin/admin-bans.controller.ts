@@ -7,9 +7,7 @@ import { AdminBansService } from './admin-bans.service';
 import { BanUserDto } from './dto/ban-user.dto';
 
 /**
- * Бан и разбан: POST/DELETE /admin/users/:id/ban — модератор и админ.
- * Правила «кто кого» — в AdminBansService.
- * Отдельно от admin-users.controller.ts (тот целиком у владельца, задачи C и D).
+ * Ban and unban: POST/DELETE /admin/users/:id/ban (moderators and admins). The "who can ban whom" rules live in AdminBansService.
  */
 @Controller('admin/users')
 @UseGuards(AuthGuard, RolesGuard)

@@ -9,7 +9,7 @@ import { EyeClosed, EyeIcon } from "lucide-react";
 
 
 type LoginFormProps = {
-  /** Куда перейти после успеха (уже проверено getSafeRedirect) */
+  /** Where to go after success (already validated by getSafeRedirect) */
   next?: string;
 };
 
@@ -43,7 +43,7 @@ export function LoginForm({ next = "/" }: LoginFormProps) {
 
       const data = await response.json();
 
-      // 403 — аккаунт забанен: понятное сообщение вместо текста ошибки бэкенда
+      // 403 means the account is banned: show a clear message instead of the backend error
       if(response.status === 403){
         setError(["Your account has been suspended."])
         return
@@ -56,8 +56,8 @@ export function LoginForm({ next = "/" }: LoginFormProps) {
       }
 
       router.replace(next)
-      // layout (и хедер в нём) не перерисовывается при переходе —
-      // refresh заново запрашивает серверные компоненты уже с новой cookie
+      // The layout (and header) doesn't re-render on navigation, so refresh to
+      // refetch server components with the new cookie
       router.refresh()
     }catch(error){
       if(error instanceof Error){

@@ -5,11 +5,11 @@ import { PoemEditor } from "@/components/poems/PoemEditor";
 
 export const metadata = { title: "New poem" };
 
-// Серверный компонент: проверяет вход и загружает теги, а сам редактор —
-// клиентский компонент (ему нужны состояние, localStorage и обработчики событий).
+// Server component: checks login and loads tags. The editor itself is a client component
+// (it needs state, localStorage and event handlers).
 export default async function NewPoemPage() {
   const user = await getCurrentUser();
-  // redirect() бросает специальную ошибку — вызываем вне try/catch
+  // redirect() throws a special error, so call it outside try/catch
   if (!user) redirect(`/login?next=${encodeURIComponent("/poems/new")}`);
 
   const allTags = await getAllTags();

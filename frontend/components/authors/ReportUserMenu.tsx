@@ -8,22 +8,22 @@ import { reportsApi } from "@/lib/reports-api";
 type Props = {
   userId: string;
   username: string;
-  /** Имя для заголовка окна */
+  /** Name for the dialog title */
   name: string;
-  /** Описание профиля — показываем в окне как цитату, чтобы было видно, о ком речь */
+  /** Profile bio, quoted in the dialog so it's clear who is being reported */
   bio: string | null;
 };
 
 /**
- * Меню «⋯» на странице автора с пунктом «Report user».
- * Страница показывает его только вошедшим и не на своём профиле.
- * После успешной жалобы пункт становится «Reported» и больше не нажимается.
+ * "⋯" menu on the author page with a "Report user" item.
+ * Shown only to signed-in users, not on their own profile.
+ * After a successful report the item becomes "Reported" and is disabled.
  */
 export function ReportUserMenu({ userId, username, name, bio }: Props) {
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(false);
 
-  // Вызывается окном. Ошибку не ловим — её покажет само окно
+  // Called by the dialog; errors aren't caught here, the dialog shows them
   async function submit(reason: string) {
     await reportsApi.create("USER", userId, reason);
     setOpen(false);

@@ -5,7 +5,7 @@ import { NotificationList } from "@/components/notifications/NotificationList";
 export const metadata = { title: "Notifications" };
 
 export default async function NotificationsPage() {
-  // У гостя уведомлений нет — отправляем на главную
+  // Guests have no notifications, send them home
   const user = await getCurrentUser();
   if (!user) redirect("/");
 

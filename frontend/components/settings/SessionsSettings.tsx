@@ -8,17 +8,17 @@ import { FormMessage, SectionHeader, linkButton, primaryButton } from "./ui";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-/** «Активные сеансы»: где выполнен вход, и выход на других устройствах */
+/** "Active sessions": where you're signed in, and sign-out on other devices */
 export function SessionsSettings() {
-  // null — ещё грузится
+  // null while loading
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null); // id сессии или "others"
+  const [busyId, setBusyId] = useState<string | null>(null); // session id or "others"
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    // setState только внутри .then/.catch — не синхронно в теле эффекта
+    // setState only inside .then/.catch, not synchronously in the effect body
     sessionsApi
       .list()
       .then((list) => {
@@ -41,7 +41,7 @@ export function SessionsSettings() {
     setBusyId(id);
     setError(null);
     setSuccess(null);
-    // Оптимистично убираем строку сразу; при ошибке вернём список обратно
+    // Optimistically remove the row; restore the list on error
     setSessions(sessions.filter((s) => s.id !== id));
     try {
       await sessionsApi.revoke(id);

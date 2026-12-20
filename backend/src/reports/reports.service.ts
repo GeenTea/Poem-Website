@@ -22,10 +22,10 @@ const USER_PREVIEW = {
   select: { id: true, username: true, displayName: true },
 } as const;
 
-// Что показываем модератору вместе с жалобой. Одна константа на список, одну жалобу и ответ resolve.
+// What a moderator sees along with a report. One constant shared by the list, a single report and the resolve response.
 const REPORT_INCLUDE = {
-  reporter: USER_PREVIEW, // кто пожаловался
-  // на кого — с ролью и баном: модератору видно, можно ли его забанить и не забанен ли он уже
+  reporter: USER_PREVIEW, // who reported
+  // Reported user, with role and ban: the moderator sees whether they can be banned and whether they already are
   targetUser: {
     select: {
       id: true,
@@ -36,7 +36,7 @@ const REPORT_INCLUDE = {
       bannedAt: true,
     },
   },
-  // null — комментарий удалён (в т.ч. по этой жалобе: связь SetNull)
+  // null = the comment was deleted (including by this very report: the relation is SetNull)
   comment: {
     select: {
       id: true,
@@ -45,24 +45,24 @@ const REPORT_INCLUDE = {
     },
   },
   poem: { select: { id: true, title: true, status: true } },
-  resolvedBy: { select: { id: true, username: true } }, // кто разобрал
+  resolvedBy: { select: { id: true, username: true } }, // who resolved it
 } satisfies Prisma.ReportInclude;
 
-// Действие разбора → решение, которое запишем в жалобу
+// Resolution action -> the decision saved on the report
 const RESOLUTION_BY_ACTION: Record<ResolveAction, ReportResolution> = {
   DISMISS: 'DISMISSED',
   REMOVE_CONTENT: 'CONTENT_REMOVED',
   BAN_USER: 'USER_BANNED',
 };
 
-// Цель жалобы, найденная по type + targetId
+// Report target found by type + targetId
 interface ReportTarget {
-  authorId: string; // автор комментария/стиха или сам пользователь → targetUserId
-  poemId: string | null; // стих (для жалобы на комментарий — стих, под которым он); у USER — нет
-  commentId: string | null; // только для жалобы на комментарий
+  authorId: string; // comment/poem author, or the user themselves -> targetUserId
+  poemId: string | null; // the poem (for a comment report, the poem it's under); none for USER
+  commentId: string | null; // comment reports only
 }
 
-// Текст ошибки «на своё жаловаться нельзя» для каждого типа
+// Error text for "you can't report your own content", per type
 const OWN_TARGET_MESSAGE = {
   COMMENT: 'You cannot report your own comment',
   POEM: 'You cannot report your own poem',
@@ -85,9 +85,9 @@ export class ReportsService {
       throw new BadRequestException(OWN_TARGET_MESSAGE[dto.type]);
     }
 
-    // Повтор жалобы на стих проверяем здесь: уникальный индекс [reporterId, poemId]
-    // в схеме сделать нельзя — у жалоб на комментарии тоже заполнен poemId.
-    // Повтор жалобы на комментарий ловит @@unique([reporterId, commentId]) → P2002 ниже.
+    // Duplicate poem reports are checked here: the schema can't have a unique [reporterId, poemId]
+    // because comment reports have poemId set too.
+    // Duplicate comment reports are caught by @@unique([reporterId, commentId]) -> P2002 below.
     if (dto.type === 'POEM') {
       const existing = await this.prisma.report.findFirst({
         where: { type: 'POEM', reporterId, poemId: target.poemId },
@@ -97,8 +97,8 @@ export class ReportsService {
         throw new ConflictException('You have already reported this poem');
     }
 
-    // Повтор жалобы на пользователя — так же: [reporterId, targetUserId] не уникален,
-    // ведь на одного автора можно жаловаться за разные стихи и комментарии
+    // Duplicate user reports likewise: [reporterId, targetUserId] isn't unique,
+    // since one author can be reported for different poems and comments
     if (dto.type === 'USER') {
       const existing = await this.prisma.report.findFirst({
         where: { type: 'USER', reporterId, targetUserId: target.authorId },
@@ -137,7 +137,7 @@ export class ReportsService {
     }
   }
 
-  /** Список жалоб для модератора: открытые или разобранные, по типу, новые сверху, с пагинацией */
+  /** Reports for a moderator: open or resolved, by type, newest first, paginated */
   async getReports(query: GetReportsQueryDto) {
     const { status = 'open', type, page = 1, limit = 20 } = query;
 
@@ -146,7 +146,7 @@ export class ReportsService {
       ...(type && { type }),
     };
 
-    // Одна транзакция из двух запросов — список и общее число считаются по одному срезу данных
+    // One transaction with two queries so the list and the total come from the same snapshot
     const [items, total] = await this.prisma.$transaction([
       this.prisma.report.findMany({
         where,
@@ -162,11 +162,11 @@ export class ReportsService {
   }
 
   /**
-   * Разбор жалобы (docs/plans/moderation-admin-plan.md, часть B). Всё в одной транзакции:
-   * упало действие (например, бан запрещён правилами) → жалоба остаётся открытой, журнал пуст.
+   * Resolves a report, all in one transaction:
+   * if the action fails (e.g. the ban is forbidden by the rules), the report stays open and the log is empty.
    */
   async resolveReport(id: string, moderatorId: string, dto: ResolveReportDto) {
-    const note = dto.note || null; // пустая строка после trim → без заметки
+    const note = dto.note || null; // empty string after trim means no note
 
     return this.prisma.$transaction(async (tx) => {
       const report = await tx.report.findUnique({
@@ -185,7 +185,7 @@ export class ReportsService {
         throw new NotFoundException(`Report with id ${id} not found`);
       if (report.resolvedAt)
         throw new ConflictException('This report has already been resolved');
-      // Модератор не судит жалобы на самого себя
+      // A moderator can't judge reports about themselves
       if (report.targetUserId === moderatorId) {
         throw new ForbiddenException(
           'You cannot resolve a report about yourself',
@@ -196,7 +196,7 @@ export class ReportsService {
           'A user report has no content to remove; use BAN_USER instead',
         );
       }
-      // Иерархия для контента — как у бана: модератор убирает контент только USER, админ — USER и MODERATOR
+      // Content hierarchy, same as for bans: a moderator removes content of USER only, an admin of USER and MODERATOR
       if (dto.action === 'REMOVE_CONTENT') {
         const actor = await tx.user.findUnique({
           where: { id: moderatorId },
@@ -209,8 +209,8 @@ export class ReportsService {
         assertCanModerateContent(actor?.role, author?.role);
       }
 
-      // Закрываем жалобу первым делом. resolvedAt: null в условии — защита от гонки:
-      // два модератора разбирают одну жалобу одновременно → второй получит count 0 и 409
+      // Close the report first. resolvedAt: null in the condition guards against a race:
+      // two moderators resolving the same report at once, so the second gets count 0 and a 409
       const { count } = await tx.report.updateMany({
         where: { id, resolvedAt: null },
         data: {
@@ -246,13 +246,13 @@ export class ReportsService {
           tx,
         );
       } else {
-        // Уже забанен (другим модератором или по другой жалобе) — не ошибка, просто закрываем жалобу
+        // Already banned (by another moderator or via another report): not an error, just close the report
         const target = await tx.user.findUnique({
           where: { id: report.targetUserId },
           select: { bannedAt: true },
         });
         if (!target?.bannedAt) {
-          // Правила «кто кого» и запись BAN_USER в журнал — внутри ban()
+          // The who-can-ban-whom rules and the BAN_USER log entry are inside ban()
           await this.adminBans.ban(
             moderatorId,
             report.targetUserId,
@@ -270,8 +270,8 @@ export class ReportsService {
   }
 
   /**
-   * Убирает то, на что жаловались: стих — скрываем (как PoemsService.hide), комментарий — удаляем
-   * (ответы удалятся каскадом, жалоба останется: связь SetNull). Контента уже нет — ничего не делаем.
+   * Removes what was reported: a poem is hidden (like PoemsService.hide), a comment is deleted
+   * (replies cascade away, the report stays: SetNull relation). If the content is already gone, nothing to do.
    */
   private async removeReportedContent(
     tx: Prisma.TransactionClient,
@@ -279,7 +279,7 @@ export class ReportsService {
     moderatorId: string,
   ) {
     if (report.type === 'POEM' && report.poemId) {
-      // Только опубликованный: уже скрытый/архивный или черновик не трогаем
+      // Published only: already hidden/archived poems and drafts are left alone
       await tx.poem.updateMany({
         where: { id: report.poemId, status: 'PUBLISHED' },
         data: {
@@ -305,9 +305,9 @@ export class ReportsService {
   }
 
   /**
-   * Удаление жалобы (только ADMIN — проверяет контроллер). Жалобу на себя удалить нельзя.
-   * В журнал — DISMISS_REPORT (ближайшее действие без миграции); reportId не ставим:
-   * после удаления связь всё равно обнулится (SetNull), поэтому id и суть жалобы — в details.
+   * Deletes a report (ADMIN only, enforced by the controller). You can't delete a report about yourself.
+   * Logged as DISMISS_REPORT (the closest action available without a migration); reportId isn't set:
+   * the relation is nulled after deletion anyway (SetNull), so the report id and gist go in details.
    */
   async deleteReport(id: string, actorId: string) {
     return this.prisma.$transaction(async (tx) => {
@@ -345,7 +345,7 @@ export class ReportsService {
     });
   }
 
-  /** Находит то, на что жалуются, по type + targetId. Нет такого → 404. */
+  /** Finds what is being reported by type + targetId. Not found gives 404. */
   private async findTarget(dto: CreateReportDto): Promise<ReportTarget> {
     if (dto.type === 'COMMENT') {
       const comment = await this.prisma.comment.findUnique({
@@ -364,7 +364,7 @@ export class ReportsService {
       };
     }
 
-    // USER: targetId — id пользователя; ни стиха, ни комментария у такой жалобы нет
+    // USER: targetId is the user id; such a report has no poem or comment
     if (dto.type === 'USER') {
       const user = await this.prisma.user.findUnique({
         where: { id: dto.targetId },
@@ -376,7 +376,7 @@ export class ReportsService {
       return { authorId: user.id, poemId: null, commentId: null };
     }
 
-    // POEM: жаловаться можно только на опубликованный стих (черновики никто не видит)
+    // POEM: only a published poem can be reported (nobody sees drafts)
     const poem = await this.prisma.poem.findUnique({
       where: { id: dto.targetId, status: 'PUBLISHED' },
       select: { id: true, authorId: true },

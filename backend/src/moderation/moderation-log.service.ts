@@ -6,22 +6,22 @@ const USER_PREVIEW = { select: { id: true, username: true, displayName: true } }
 
 export interface ModerationLogEntry {
     action: ModerationAction;
-    /** Кто сделал (модератор или админ) */
+    /** Who did it (moderator or admin) */
     actorId: string;
-    /** Над кем: забаненный, получивший роль, автор контента */
+    /** Who it was done to: banned user, user given a role, content author */
     targetUserId?: string | null;
-    /** По какой жалобе (если действие из разбора жалобы) */
+    /** Which report it came from (if the action was part of resolving one) */
     reportId?: string | null;
-    /** Причина бана, «USER → MODERATOR», заметка к жалобе */
+    /** Ban reason, "USER -> MODERATOR", report note */
     details?: string | null;
 }
 
 /**
- * Журнал модерации. Каждое действие модератора/админа записывается сюда.
+ * Moderation log. Every moderator/admin action is recorded here.
  *
- * Если действие выполняется в транзакции (prisma.$transaction(async (tx) => …)),
- * передайте tx вторым аргументом — тогда запись в журнал станет частью той же транзакции:
- * действие откатилось → записи в журнале тоже не будет.
+ * If the action runs in a transaction (prisma.$transaction(async (tx) => ...)),
+ * pass tx as the second argument so the log entry is part of the same transaction:
+ * if the action rolls back, there is no log entry either.
  */
 @Injectable()
 export class ModerationLogService {
@@ -40,7 +40,7 @@ export class ModerationLogService {
         });
     }
 
-    /** Страница журнала для админа: новые сверху, с тем, кто сделал и над кем */
+    /** Log page for admins: newest first, with who did it and to whom */
     async list(page = 1, limit = 20) {
         const [items, total] = await this.prisma.$transaction([
             this.prisma.moderationLog.findMany({

@@ -9,7 +9,7 @@ import { PoemActions, type PoemActionsViewer } from "@/components/poems/PoemActi
 
 interface PoemCardProps {
   poem: Poem;
-  /** Текущий пользователь — чтобы показать меню «⋯» автору и модераторам */
+  /** Current user, so the "⋯" menu shows for the author and moderators */
   viewer?: PoemActionsViewer | null;
 }
 
@@ -23,7 +23,7 @@ export function PoemCard({ poem, viewer = null }: PoemCardProps) {
     >
       <div className="flex items-start gap-2">
         <h2 className="min-w-0 flex-1 font-roboto text-2xl font-bold text-ink line-clamp-2">
-          {/* after:absolute after:inset-0 — невидимый слой ссылки на всю карточку */}
+          {/* after:absolute after:inset-0 makes an invisible link layer over the whole card */}
           <Link
             href={`/poems/${id}`}
             className="focus-ring after:absolute after:inset-0 after:rounded-[1.56rem]"
@@ -31,7 +31,7 @@ export function PoemCard({ poem, viewer = null }: PoemCardProps) {
             {title}
           </Link>
         </h2>
-        {/* relative z-20 поднимает меню над слоем ссылки: клик по «⋯» не открывает стих */}
+        {/* relative z-20 lifts the menu above the link layer so clicking "⋯" doesn't open the poem */}
         <div className="relative z-20 -mr-2 -mt-1">
           <PoemActions
             poem={{ id, status: poem.status, hiddenById: poem.hiddenById, authorId: author.id }}

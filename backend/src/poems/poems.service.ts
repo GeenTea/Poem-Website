@@ -15,7 +15,7 @@ import {
   isStaff,
 } from 'src/moderation/content-hierarchy';
 
-// Форма стиха, которую отдают все эндпоинты (на фронте это PoemDto)
+// Poem shape returned by all endpoints (PoemDto on the frontend)
 const poemPublicSelect = {
   id: true,
   title: true,
@@ -25,7 +25,7 @@ const poemPublicSelect = {
   publishedAt: true,
   createdAt: true,
   updatedAt: true,
-  hiddenById: true, // кто скрыл (null — не скрыт)
+  hiddenById: true, // who hid it (null = not hidden)
   hiddenAt: true,
 
   author: {
@@ -44,7 +44,7 @@ const poemPublicSelect = {
   },
 
   _count: {
-    // Комментарии забаненных скрыты — и в счётчике их не учитываем
+    // Banned users' comments are hidden, so they're excluded from the count too
     select: {
       likes: true,
       comments: { where: { author: { bannedAt: null } } },
@@ -52,12 +52,12 @@ const poemPublicSelect = {
   },
 } satisfies Prisma.PoemSelect;
 
-// Минимум полей, нужный для проверок прав и состояния
+// Minimal fields needed for permission and state checks
 const poemAccessSelect = {
   id: true,
-  title: true, // для записи в журнал модерации
+  title: true, // for the moderation log
   authorId: true,
-  author: { select: { role: true } }, // иерархия «кто над чьим контентом»
+  author: { select: { role: true } }, // for the "who can moderate whose content" hierarchy
   status: true,
   hiddenById: true,
   publishedAt: true,
@@ -80,7 +80,7 @@ export class PoemsService {
           content: dto.content,
           status: dto.status,
           authorId,
-          // Публикуем сразу — фиксируем дату публикации
+          // Publishing right away, so set the publish date
           publishedAt: dto.status === 'PUBLISHED' ? new Date() : null,
           tags: { create: tagIds.map((tagId) => ({ tagId })) },
         },
@@ -96,7 +96,7 @@ export class PoemsService {
       throw new ForbiddenException('Only the author can edit this poem');
     }
 
-    // Скрытый стих можно править (текст, теги), но вернуть его в ленту — только через unhide
+    // A hidden poem can be edited (text, tags), but it can only return to the feed through unhide
     if (dto.status !== undefined && poem.status === 'ARCHIVED') {
       throw new BadRequestException(
         'Cannot change the status of a hidden poem — unhide it first',
@@ -114,10 +114,10 @@ export class PoemsService {
           title: dto.title,
           content: dto.content,
           status: dto.status,
-          // Первая публикация — ставим дату; при повторной публикации она сохраняется
+          // First publication sets the date; republishing keeps it
           ...(dto.status === 'PUBLISHED' &&
             !poem.publishedAt && { publishedAt: new Date() }),
-          // Передали tagSlugs — заменяем набор тегов целиком
+          // tagSlugs given: replace the whole tag set
           ...(tagIds && {
             tags: {
               deleteMany: {},
@@ -134,7 +134,7 @@ export class PoemsService {
     const poem = await this.findAccessOr404(id);
     const isAuthor = poem.authorId === userId;
 
-    // Чужой стих — только модератор/админ и только по иерархии (как у бана)
+    // Someone else's poem: moderator/admin only, and only per the hierarchy (same as bans)
     if (!isAuthor) {
       const actorRole = await this.getRole(userId);
       if (!isStaff(actorRole)) {
@@ -155,7 +155,7 @@ export class PoemsService {
         data: { status: 'ARCHIVED', hiddenById: userId, hiddenAt: new Date() },
         select: poemPublicSelect,
       });
-      // Автор скрыл сам — это не модерация, в журнал не пишем
+      // The author hiding their own poem isn't moderation, so no log entry
       if (!isAuthor) {
         await this.moderationLog.record(
           {
@@ -175,7 +175,7 @@ export class PoemsService {
     const poem = await this.findAccessOr404(id);
     const isAuthor = poem.authorId === userId;
 
-    // Скрытый = ARCHIVED + известно, кто скрыл
+    // Hidden = ARCHIVED and we know who hid it
     if (poem.status !== 'ARCHIVED' || !poem.hiddenById) {
       if (!isAuthor && !isStaff(await this.getRole(userId))) {
         throw new ForbiddenException('You cannot unhide this poem');
@@ -185,8 +185,8 @@ export class PoemsService {
     const hiddenByAuthor = poem.hiddenById === poem.authorId;
 
     if (isAuthor) {
-      // Автор возвращает только то, что скрыл сам; скрытое модератором — только другой модератор/админ
-      // (даже если автор сам модератор: иначе он отменил бы решение админа над своим стихом)
+      // An author can restore only what they hid themselves; moderator-hidden poems only by another moderator/admin
+      // (even if the author is a moderator, or they could undo an admin's decision about their own poem)
       if (!hiddenByAuthor) {
         throw new ForbiddenException('This poem was hidden by a moderator');
       }
@@ -195,7 +195,7 @@ export class PoemsService {
       if (!isStaff(actorRole)) {
         throw new ForbiddenException('You cannot unhide this poem');
       }
-      // Скрытое самим автором модератор не публикует за него
+      // A moderator doesn't publish what the author hid themselves
       if (hiddenByAuthor) {
         throw new ForbiddenException('This poem was hidden by its author');
       }
@@ -209,12 +209,12 @@ export class PoemsService {
           status: 'PUBLISHED',
           hiddenById: null,
           hiddenAt: null,
-          // publishedAt сохраняем; если его почему-то нет — ставим сейчас
+          // Keep publishedAt; if it's somehow missing, set it now
           ...(!poem.publishedAt && { publishedAt: new Date() }),
         },
         select: poemPublicSelect,
       });
-      // Отдельного действия «вернуть контент» в enum нет (без миграции) — REMOVE_CONTENT + пояснение
+      // The enum has no "restore content" action (and no migration for one), so use REMOVE_CONTENT with an explanation
       if (!isAuthor) {
         await this.moderationLog.record(
           {
@@ -244,8 +244,8 @@ export class PoemsService {
       select: poemPublicSelect,
     });
 
-    // Автор видит любой свой стих; модератор/админ — только скрытые (чтобы их проверить).
-    // Во всех остальных случаях 404, а не 403 — не выдаём, что такой черновик существует.
+    // Authors see any of their own poems; moderators/admins see only hidden ones (to review them).
+    // Everyone else gets 404, not 403, so we don't reveal that the draft exists.
     if (poem) {
       if (poem.author.id === userId) return poem;
       if (poem.status === 'ARCHIVED' && (await this.isModerator(userId)))
@@ -260,7 +260,7 @@ export class PoemsService {
     return this.prisma.poem.findMany({
       where: {
         status: 'PUBLISHED',
-        // Стихи забаненных авторов скрыты (данные не трогаем — разбан всё вернёт)
+        // Banned authors' poems are hidden (data untouched, unbanning restores everything)
         author: { bannedAt: null, ...(author && { username: author }) },
         ...(tag && {
           tags: {
@@ -291,7 +291,7 @@ export class PoemsService {
     });
   }
 
-  // Публичная страница стиха: черновики, скрытые и стихи забаненных авторов не отдаём
+  // Public poem page: drafts, hidden poems and poems by banned authors are not served
   async findOne(id: string) {
     const poem = await this.prisma.poem.findFirst({
       where: { id, status: 'PUBLISHED', author: { bannedAt: null } },
@@ -314,7 +314,7 @@ export class PoemsService {
           'Only the author or an admin can delete this poem',
         );
       }
-      // Стих другого админа удаляет только он сам
+      // Another admin's poem can be deleted only by that admin
       assertCanModerateContent(actorRole, poem.author.role);
     }
 
@@ -346,7 +346,7 @@ export class PoemsService {
     return poem;
   }
 
-  // Роли нет в JWT — читаем из БД (так смена роли действует сразу, без перелогина)
+  // The role isn't in the JWT, so read it from the DB (role changes then apply immediately, no re-login)
   private async getRole(userId: string): Promise<Role | null> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -359,7 +359,7 @@ export class PoemsService {
     return isStaff(await this.getRole(userId));
   }
 
-  // slug → id. Новые теги не создаём: неизвестный slug → 400
+  // slug -> id. New tags are not created: an unknown slug gives 400
   private async resolveTagIds(
     tx: Prisma.TransactionClient,
     slugs: string[],

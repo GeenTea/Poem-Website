@@ -9,7 +9,7 @@ type Props = {
   poemId: string;
   initialLiked: boolean;
   initialCount: number;
-  /** Гость — вместо лайка ведём на вход и возвращаем на этот стих */
+  /** Guests are sent to login and back to this poem instead of liking */
   signedIn: boolean;
 };
 
@@ -19,16 +19,16 @@ class LikeRequestError extends Error {
   }
 }
 
-// POST — поставить лайк, DELETE — убрать. Токен добавляет прокси /api/...
+// POST likes, DELETE unlikes. The /api/... proxy adds the token.
 async function sendLike(poemId: string, method: "POST" | "DELETE") {
   const res = await fetch(`/api/poems/${encodeURIComponent(poemId)}/likes`, { method });
   if (!res.ok) throw new LikeRequestError(res.status);
 }
 
 /**
- * Кнопка-сердце с числом лайков.
- * Оптимистичное обновление: сердце и число меняются сразу, запрос идёт следом.
- * Ошибка — откатываем.
+ * Heart button with like count.
+ * Optimistic: heart and count change immediately, the request follows.
+ * On error, roll back.
  */
 export function LikeButton({ poemId, initialLiked, initialCount, signedIn }: Props) {
   const router = useRouter();
@@ -56,9 +56,9 @@ export function LikeButton({ poemId, initialLiked, initialCount, signedIn }: Pro
     setCount((c) => Math.max(0, c + (next ? 1 : -1)));
     try {
       await sendLike(poemId, next ? "POST" : "DELETE");
-      router.refresh(); // точное число с сервера (и лента уже сброшена прокси)
+      router.refresh(); // exact count from the server (the proxy already invalidated the feed)
     } catch (error) {
-      // 409 «уже лайкнул» / 404 «лайка не было» — на сервере уже нужное состояние
+      // 409 (already liked) / 404 (no like): server already has the desired state
       const alreadyThere =
         error instanceof LikeRequestError && (error.status === 409 || error.status === 404);
       if (!alreadyThere) {

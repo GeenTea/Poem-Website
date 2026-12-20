@@ -9,7 +9,7 @@ import { Transform } from 'class-transformer';
 import { normalizeEmailTransform } from 'src/common/email';
 
 export class LoginDto {
-  // Обязателен: без email вход раньше падал с 500 вместо 400
+  // Required: a missing email used to cause a 500 instead of a 400
   @Transform(normalizeEmailTransform)
   @IsNotEmpty()
   @IsEmail()

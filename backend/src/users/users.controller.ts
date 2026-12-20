@@ -31,7 +31,7 @@ import { AuthGuard } from 'src/auth/guards/auth.guards';
 import type { RequestWithUser } from 'src/auth/types/request-with-user';
 import { StrictThrottle } from 'src/common/throttle';
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 МБ
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 
 @Controller('users')
 export class UsersController {
@@ -40,17 +40,17 @@ export class UsersController {
     private readonly accountService: AccountService,
   ) {}
 
-  // ---------- Свой профиль. Объявлены ДО '/:id', иначе 'me' считался бы id ----------
+  // Own profile. Declared BEFORE '/:id', otherwise 'me' would be treated as an id
 
-  // Имя и bio текущего пользователя
+  // Name and bio of the current user
   @Patch('/me')
   @UseGuards(AuthGuard)
   updateMe(@Req() req: RequestWithUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateMyProfile(req.user.sub, dto);
   }
 
-  // Новый аватар: multipart/form-data, поле "avatar".
-  // multer держит файл в памяти (buffer) и сам отклоняет файлы больше лимита (413).
+  // New avatar: multipart/form-data, field "avatar".
+  // multer keeps the file in memory (buffer) and rejects files over the limit itself (413).
   @Post('/me/avatar')
   @UseGuards(AuthGuard)
   @UseInterceptors(
@@ -65,10 +65,10 @@ export class UsersController {
     return this.usersService.updateMyAvatar(req.user.sub, file);
   }
 
-  // ---------- Настройки аккаунта (страница /settings) ----------
+  // Account settings (the /settings page)
 
   @Patch('/me/password')
-  @StrictThrottle(5, 20) // перебор текущего пароля украденной сессией
+  @StrictThrottle(5, 20) // brute-force protection for the current password against a stolen session
   @UseGuards(AuthGuard)
   changePassword(@Req() req: RequestWithUser, @Body() dto: ChangePasswordDto) {
     return this.accountService.changePassword(
@@ -85,9 +85,9 @@ export class UsersController {
     return this.accountService.changeUsername(req.user.sub, dto.username);
   }
 
-  // Смена почты: 1) код на текущую почту → 2) проверка кода → 3) новая почта
+  // Email change: 1) code to the current email -> 2) verify the code -> 3) new email
   @Post('/me/email/code')
-  @StrictThrottle(3, 10) // каждое обращение — письмо
+  @StrictThrottle(3, 10) // every call sends an email
   @HttpCode(HttpStatus.OK)
   @UseGuards(AuthGuard)
   sendEmailCode(@Req() req: RequestWithUser) {
@@ -117,9 +117,9 @@ export class UsersController {
     );
   }
 
-  // ---------- Мои данные: экспорт стихов и удаление аккаунта ----------
+  // My data: poem export and account deletion
 
-  // @Header задаёт заголовки ответа: Content-Disposition: attachment — браузер скачает файл poems.md
+  // @Header sets response headers: Content-Disposition: attachment makes the browser download poems.md
   @Get('/me/export')
   @UseGuards(AuthGuard)
   @Header('Content-Type', 'text/markdown; charset=utf-8')
@@ -129,15 +129,15 @@ export class UsersController {
     return this.accountService.exportPoems(req.user.sub);
   }
 
-  // Удалить свой аккаунт (подтверждение паролем). Объявлен ДО DELETE '/:id'
+  // Delete your own account (confirmed with the password). Declared BEFORE DELETE '/:id'
   @Delete('/me')
-  @StrictThrottle(5, 20) // подтверждение паролем — тоже защищаем от перебора
+  @StrictThrottle(5, 20) // the password confirmation needs brute-force protection too
   @UseGuards(AuthGuard)
   deleteMe(@Req() req: RequestWithUser, @Body() dto: DeleteAccountDto) {
     return this.accountService.deleteAccount(req.user.sub, dto.password);
   }
 
-  // Публичный профиль автора (без email и passwordHash)
+  // Public author profile (no email or passwordHash)
   @Get('/:username/profile')
   getProfile(@Param('username') username: string) {
     return this.usersService.getProfile(username);

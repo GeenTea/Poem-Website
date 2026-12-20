@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/types/user";
 
-// Пункт Role (страница /moderation/team) появится позже (docs/plans/moderation-admin-plan.md, часть E) —
-// пока страница не готова, ссылка скрыта, чтобы не вести на 404. Готова страница → поставить true.
+// The Role item (/moderation/team) is hidden until that page exists, to avoid a 404.
+// Flip to true once the page is ready.
 const SHOW_USERS_TAB = true;
 const SHOW_TEAM_TAB = true;
 
@@ -17,9 +17,9 @@ const TABS = [
 ];
 
 /**
- * Меню раздела модерации. Клиентский — активный пункт узнаём по адресу (layout его не получает).
- * Телефон: горизонтальный ряд пилюль (прокручивается внутри карточки, если не влезает).
- * Широкий экран (lg+): вертикальный список по центру в светлой внутренней карточке.
+ * Moderation section menu. Client component: the active item comes from the URL (layout doesn't get it).
+ * Phone: horizontal row of pills, scrolls inside the card on overflow.
+ * lg+: vertical centered list in a lighter inner card.
  */
 export function ModerationTabs({ role }: { role: Role }) {
   const pathname = usePathname();

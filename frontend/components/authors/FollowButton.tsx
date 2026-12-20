@@ -10,9 +10,9 @@ type Props = {
 };
 
 /**
- * Кнопка Follow / Following.
- * Оптимистичное обновление: меняем кнопку сразу, запрос идёт параллельно.
- * Если сервер ответил ошибкой — возвращаем как было.
+ * Follow / Following button.
+ * Optimistic: the button flips immediately and the request runs in parallel,
+ * rolling back if the server returns an error.
  */
 export function FollowButton({ authorId, initialFollowing }: Props) {
   const router = useRouter();
@@ -26,9 +26,9 @@ export function FollowButton({ authorId, initialFollowing }: Props) {
     setFollowing(next);
     try {
       await (next ? followsApi.follow(authorId) : followsApi.unfollow(authorId));
-      router.refresh(); // перезапросить страницу — обновится счётчик подписчиков
+      router.refresh(); // refetch so the follower count updates
     } catch (error) {
-      // 409 «уже подписан» / 404 «не был подписан» — состояние на сервере и так нужное
+      // 409 (already following) / 404 (wasn't following): server state is already what we want
       const alreadyThere =
         error instanceof FollowRequestError && (error.status === 409 || error.status === 404);
       if (!alreadyThere) {
@@ -39,7 +39,7 @@ export function FollowButton({ authorId, initialFollowing }: Props) {
     }
   }
 
-  // На кнопке «Following» при наведении подсказываем, что клик отпишет
+  // Hint that clicking "Following" will unfollow
   const label = following ? (hover ? "Unfollow" : "Following") : "Follow";
 
   return (

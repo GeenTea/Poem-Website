@@ -4,19 +4,19 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BAN_REASON_MAX_LENGTH, banErrorMessage } from "@/lib/moderation-client-api";
 
 type Props = {
-  /** ban — с обязательной причиной; unban — простое подтверждение */
+  /** ban requires a reason; unban is a plain confirmation */
   mode: "ban" | "unban";
-  /** Имя пользователя — для заголовка */
+  /** Username, for the title */
   targetName: string;
-  /** Отправка. Получает причину (для unban — пустую строку). Бросит ошибку — покажем её внутри окна */
+  /** Submit handler: gets the reason (empty for unban). If it throws, the error shows inside the dialog */
   onConfirm: (reason: string) => Promise<void>;
   onClose: () => void;
 };
 
 /**
- * Окно бана / разбана со страницы пользователей.
- * Как ResolveDialog: встроенный <dialog> + showModal(), родитель рендерит окно только пока оно открыто.
- * Отдельный компонент, а не ResolveDialog: там заметка необязательна и тексты про жалобу.
+ * Ban / unban dialog for the users page.
+ * Like ResolveDialog: native <dialog> + showModal(); the parent renders it only while open.
+ * Separate from ResolveDialog because the note is required here and the copy differs.
  */
 export function BanDialog({ mode, targetName, onConfirm, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -44,7 +44,7 @@ export function BanDialog({ mode, targetName, onConfirm, onClose }: Props) {
     setPending(true);
     setError(null);
     try {
-      await onConfirm(trimmed); // при успехе родитель сам закроет окно
+      await onConfirm(trimmed); // the parent closes the dialog on success
     } catch (err) {
       setError(banErrorMessage(err, mode));
       setPending(false);

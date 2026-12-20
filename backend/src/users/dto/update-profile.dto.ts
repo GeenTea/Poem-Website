@@ -4,9 +4,9 @@ import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 /**
- * Что пользователь может менять в своём профиле через PATCH /users/me.
- * username, email и пароль здесь намеренно отсутствуют — лишние поля
- * ValidationPipe (forbidNonWhitelisted) отклонит с 400.
+ * What a user can change in their profile via PATCH /users/me.
+ * username, email and password are intentionally absent: extra fields
+ * are rejected with 400 by ValidationPipe (forbidNonWhitelisted).
  */
 export class UpdateProfileDto {
     @IsOptional()
@@ -16,7 +16,7 @@ export class UpdateProfileDto {
     @MaxLength(40)
     displayName?: string;
 
-    // Пустая строка — «очистить bio» (в БД станет null)
+    // Empty string means "clear bio" (becomes null in the DB)
     @IsOptional()
     @Transform(trim)
     @IsString()

@@ -36,8 +36,8 @@ import {
 const INVALID_CODE = 'Invalid or expired code';
 
 /**
- * Настройки аккаунта текущего пользователя: пароль, почта, username.
- * sessionId — сессия, с которой пришёл запрос: её оставляем, остальные отзываем.
+ * Settings for the current user's account: password, email, username.
+ * sessionId is the session the request came from: it is kept, the others are revoked.
  */
 @Injectable()
 export class AccountService {
@@ -48,7 +48,7 @@ export class AccountService {
     private readonly mail: MailService,
   ) {}
 
-  // ==================== Пароль ====================
+  // Password
 
   async changePassword(
     userId: string,
@@ -58,7 +58,7 @@ export class AccountService {
   ) {
     const user = await this.getUser(userId);
 
-    // 400, а не 401: 401 фронтенд понял бы как «сессия истекла, войдите заново»
+    // 400, not 401: the frontend would read a 401 as "session expired, log in again"
     if (!(await argon2.verify(user.passwordHash, currentPassword))) {
       throw new BadRequestException('Current password is incorrect');
     }
@@ -102,7 +102,7 @@ export class AccountService {
         },
       });
     } catch (error) {
-      // Уникальный индекс в БД — надёжнее предварительной проверки (нет гонки двух запросов)
+      // A unique DB index is more reliable than a pre-check (no race between two requests)
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
@@ -113,9 +113,9 @@ export class AccountService {
     }
   }
 
-  // ==================== Почта: 3 шага ====================
+  // Email change: 3 steps
 
-  /** Шаг 1: код на ТЕКУЩУЮ почту (доказывает, что почтой владеет хозяин аккаунта) */
+  /** Step 1: code to the CURRENT email (proves the account owner controls the mailbox) */
   async sendEmailCode(userId: string) {
     const user = await this.getUser(userId);
 
@@ -125,7 +125,7 @@ export class AccountService {
       select: { createdAt: true },
     });
     if (last && Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS) {
-      // Пользователь вошёл — раскрывать нечего, честно отвечаем 429
+      // The user is logged in, so there's nothing to hide: answer 429 honestly
       throw new HttpException(
         'Please wait a minute before requesting a new code',
         HttpStatus.TOO_MANY_REQUESTS,
@@ -153,7 +153,7 @@ export class AccountService {
     return { ok: true, email: maskEmail(user.email) };
   }
 
-  /** Шаг 2: проверить код → одноразовый emailToken */
+  /** Step 2: verify the code and get a one-time emailToken */
   async verifyEmailCode(userId: string, code: string) {
     const request = await this.prisma.emailChangeRequest.findFirst({
       where: { userId, usedAt: null, tokenHash: null },
@@ -162,7 +162,7 @@ export class AccountService {
     if (!request || request.expiresAt < new Date())
       throw new BadRequestException(INVALID_CODE);
 
-    // Сначала атомарно тратим попытку, потом сравниваем — лимит не обойти параллельными запросами
+    // Spend the attempt atomically first, then compare, so parallel requests can't get around the limit
     const { count } = await this.prisma.emailChangeRequest.updateMany({
       where: { id: request.id, attempts: { lt: MAX_CODE_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
@@ -178,19 +178,19 @@ export class AccountService {
     return { emailToken };
   }
 
-  /** Шаг 3: сменить почту по токену */
+  /** Step 3: change the email using the token */
   async changeEmail(
     userId: string,
     sessionId: string,
     emailToken: string,
     rawEmail: string,
   ) {
-    // Храним в нижнем регистре (DTO уже нормализует — повторяем на случай другого вызова)
+    // Stored lowercase (the DTO already normalizes; repeated in case of another caller)
     const newEmail = normalizeEmail(rawEmail);
     const request = await this.prisma.emailChangeRequest.findUnique({
       where: { tokenHash: sha256(emailToken) },
     });
-    // Токен должен принадлежать именно этому пользователю
+    // The token must belong to this very user
     if (
       !request ||
       request.userId !== userId ||
@@ -207,7 +207,7 @@ export class AccountService {
       throw new BadRequestException('This is already your email');
     }
 
-    // Почта уникальна без учёта регистра: «Eli@Test.dev» не должен стать вторым аккаунтом
+    // Email is unique case-insensitively: "Eli@Test.dev" must not become a second account
     const taken = await this.prisma.user.findFirst({
       where: {
         email: { equals: newEmail, mode: 'insensitive' },
@@ -250,7 +250,7 @@ export class AccountService {
       throw error;
     }
 
-    // Письмо на СТАРУЮ почту — если адрес сменил не владелец, он об этом узнает
+    // Email to the OLD address, so if someone other than the owner changed it, the owner finds out
     this.notify(
       emailChangedEmail(
         user.email,
@@ -262,9 +262,9 @@ export class AccountService {
     return { email: newEmail };
   }
 
-  // ==================== Мои данные ====================
+  // My data
 
-  /** Все стихи пользователя (включая черновики и скрытые) одним Markdown-файлом */
+  /** All of the user's poems (including drafts and hidden ones) as one Markdown file */
   async exportPoems(userId: string) {
     const user = await this.getUser(userId);
     const poems = await this.prisma.poem.findMany({
@@ -318,12 +318,12 @@ export class AccountService {
       );
       if (tags.length > 0) lines.push(`Tags: ${tags.join(', ')}`, '');
 
-      // Текст стиха кладём в «огороженный» блок (```text … ```): внутри него Markdown
-      // сохраняет все переносы строк и не трогает символы вроде *, #, - в начале строки,
-      // а в обычном текстовом редакторе стих читается как есть.
-      // «Два пробела в конце строки» невидимы и легко теряются при сохранении,
-      // а обратный слэш в конце каждой строки мешает читать файл как простой текст.
-      // Ограду делаем длиннее самой длинной серии обратных кавычек в стихе — иначе она закроется раньше.
+      // The poem text goes into a fenced block (```text ... ```): inside it Markdown keeps every line break
+      // and leaves characters like *, #, - at the start of a line alone,
+      // and in a plain text editor the poem reads as-is.
+      // Trailing double spaces are invisible and easily lost on save,
+      // and a trailing backslash on every line makes the file hard to read as plain text.
+      // The fence is longer than the longest run of backticks in the poem, or it would close early.
       const longestRun = Math.max(
         0,
         ...(poem.content.match(/`+/g) ?? []).map((run) => run.length),
@@ -341,13 +341,13 @@ export class AccountService {
   }
 
   /**
-   * Удалить аккаунт со всем содержимым. Все связи с User в schema.prisma — onDelete: Cascade
-   * (стихи, комментарии, лайки, подписки, уведомления, жалобы, сессии…), а Poem.hiddenBy — SetNull,
-   * поэтому одного delete достаточно: остальное PostgreSQL удалит сам в той же транзакции.
+   * Deletes the account with everything in it. All relations to User in schema.prisma are onDelete: Cascade
+   * (poems, comments, likes, follows, notifications, reports, sessions...) and Poem.hiddenBy is SetNull,
+   * so a single delete is enough: PostgreSQL removes the rest in the same transaction.
    */
   async deleteAccount(userId: string, password: string) {
     const user = await this.getUser(userId);
-    // 400, а не 401 — как при смене пароля
+    // 400, not 401, same as in the password change
     if (!(await argon2.verify(user.passwordHash, password))) {
       throw new BadRequestException('Password is incorrect');
     }
@@ -356,8 +356,8 @@ export class AccountService {
       tx.user.delete({ where: { id: userId }, select: { avatarUrl: true } }),
     );
 
-    // Файл аватара — после транзакции: если удаление в БД не удалось, файл должен остаться
-    // Удаляем только собственный файл пользователя (имя начинается с его id)
+    // The avatar file goes after the transaction: if the DB delete fails, the file must stay
+    // Only the user's own file is deleted (the name starts with their id)
     const avatarPath = ownAvatarPath(deleted.avatarUrl, userId);
     if (avatarPath) {
       await unlink(avatarPath).catch(() => undefined);
@@ -394,7 +394,7 @@ export class AccountService {
     return user;
   }
 
-  /** Отозвать все сессии пользователя, кроме текущей */
+  /** Revokes all of the user's sessions except the current one */
   private revokeOtherSessions(
     userId: string,
     sessionId: string,
@@ -411,7 +411,7 @@ export class AccountService {
     return user.displayName || user.username;
   }
 
-  /** Письмо-уведомление: ошибка отправки не должна отменять уже сделанную смену */
+  /** Notification email: a send failure must not undo the change that already happened */
   private notify(message: Parameters<MailService['send']>[0]) {
     this.mail
       .send(message)

@@ -3,7 +3,7 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { EyeClosed, EyeIcon } from "lucide-react";
 
-// Общие кусочки вкладок настроек — чтобы все три формы выглядели одинаково.
+// Shared pieces for the settings tabs so all three forms look the same.
 
 export const inputClass =
   "block w-full rounded-2xl border border-[var(--glass-border)] bg-input-bg px-4 py-2.5 text-ink placeholder:text-ink-muted/70 focus:border-leaf-deep focus:outline-none focus:ring-2 focus:ring-leaf/40 disabled:opacity-60";
@@ -13,7 +13,7 @@ export const primaryButton =
 
 export const linkButton = "text-sm text-ink-muted hover:text-ink disabled:opacity-50";
 
-/** Подпись + поле + подсказка/ошибка под ним */
+/** Label + field + hint/error below it */
 export function Field({
   label,
   htmlFor,
@@ -42,7 +42,7 @@ export function Field({
   );
 }
 
-/** Поле пароля с кнопкой «показать/скрыть» */
+/** Password field with a show/hide button */
 export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   const [show, setShow] = useState(false);
   return (
@@ -60,14 +60,14 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
   );
 }
 
-/** Сообщение об успехе или ошибке формы */
+/** Form success or error message */
 export function FormMessage({ error, success }: { error?: string | null; success?: string | null }) {
   if (error) return <p role="alert" className="text-sm text-berry">{error}</p>;
   if (success) return <p role="status" className="text-sm text-leaf-deep">{success}</p>;
   return null;
 }
 
-/** Заголовок раздела внутри вкладки */
+/** Section heading inside a tab */
 export function SectionHeader({ title, description }: { title: string; description: ReactNode }) {
   return (
     <div className="mb-6">

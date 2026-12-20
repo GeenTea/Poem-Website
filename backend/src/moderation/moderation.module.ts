@@ -3,9 +3,9 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { ModerationLogService } from './moderation-log.service';
 import { ModerationLogController } from './moderation-log.controller';
 
-// Общее для модерации: журнал действий. exports — чтобы его могли внедрять другие модули
-// (AdminModule, ReportsModule): достаточно добавить ModerationModule в их imports.
-// Контроллер — GET /moderation/log для админа.
+// Shared moderation pieces: the action log. It's exported so other modules can inject it
+// (AdminModule, ReportsModule): just add ModerationModule to their imports.
+// The controller is GET /moderation/log for admins.
 @Module({
     imports: [PrismaModule],
     controllers: [ModerationLogController],

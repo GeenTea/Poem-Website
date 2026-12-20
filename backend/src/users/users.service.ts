@@ -15,7 +15,7 @@ import {
 } from 'src/common/uploads';
 import { normalizeEmail } from 'src/common/email';
 
-// Что можно отдавать о пользователе наружу (без email и passwordHash)
+// What can be exposed about a user (no email or passwordHash)
 const PUBLIC_USER_SELECT = {
   id: true,
   username: true,
@@ -24,14 +24,14 @@ const PUBLIC_USER_SELECT = {
   avatarUrl: true,
 } as const;
 
-/** Загруженный файл из multer (memoryStorage) — нужные нам поля */
+/** Uploaded file from multer (memoryStorage): the fields we need */
 export interface UploadedImage {
   buffer: Buffer;
   size: number;
   mimetype: string;
 }
 
-/** Определяет тип картинки по сигнатуре файла. Не картинка → null */
+/** Detects the image type from the file signature. Not an image gives null */
 function detectImageType(buf: Buffer): 'jpg' | 'png' | 'webp' | null {
   if (buf.length < 12) return null;
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
@@ -67,8 +67,8 @@ export class UsersService {
   }
 
   /**
-   * Пользователь по email без учёта регистра. Новые адреса хранятся в нижнем регистре,
-   * но старые записи могли сохраниться как есть — сначала точное совпадение, потом любое.
+   * Case-insensitive lookup by email. New addresses are stored lowercase,
+   * but old rows may be stored as-is, so try an exact match first, then any.
    */
   async findByEmail(email: string) {
     const normalized = normalizeEmail(email);
@@ -81,14 +81,14 @@ export class UsersService {
     );
   }
 
-  // ==================== Свой профиль (/users/me) ====================
+  // Own profile (/users/me)
 
   async updateMyProfile(userId: string, dto: UpdateProfileDto) {
     return this.prisma.user.update({
       where: { id: userId },
       data: {
         displayName: dto.displayName,
-        // '' → null: пользователь стёр bio
+        // '' -> null: the user cleared their bio
         bio: dto.bio === undefined ? undefined : dto.bio || null,
       },
       select: PUBLIC_USER_SELECT,
@@ -96,8 +96,8 @@ export class UsersService {
   }
 
   /**
-   * Сохраняет новый аватар. Тип проверяем по первым байтам файла (сигнатуре),
-   * а не по заголовку Content-Type — его клиент может подделать.
+   * Saves a new avatar. The type is checked by the file's first bytes (signature),
+   * not by the Content-Type header, which a client can forge.
    */
   async updateMyAvatar(userId: string, file: UploadedImage | undefined) {
     if (!file) throw new BadRequestException('Choose an image file');
@@ -122,8 +122,8 @@ export class UsersService {
       select: PUBLIC_USER_SELECT,
     });
 
-    // Старый аватар удаляем, только если это файл этого пользователя (имя начинается
-    // с его id), а не внешняя ссылка и не чужой файл
+    // Delete the old avatar only if it's this user's file (name starts
+    // with their id), not an external link or someone else's file
     const oldPath = ownAvatarPath(current.avatarUrl, userId);
     if (oldPath) {
       await unlink(oldPath).catch(() => undefined);
@@ -150,36 +150,36 @@ export class UsersService {
       throw new NotFoundException('User dont exist');
     }
 
-    // Забаненный: профиль-заглушка «This account has been suspended» — без стихов и счётчиков.
-    // Причину бана и дату наружу не отдаём (это для модераторов).
+    // Banned user: placeholder profile "This account has been suspended", no poems or counts.
+    // The ban reason and date aren't exposed (those are for moderators).
     const { bannedAt, ...profile } = user;
     if (bannedAt) {
       return {
         ...profile,
-        bio: null, // bio — тоже контент пользователя, скрываем вместе со стихами
+        bio: null, // bio is user content too, hidden along with the poems
         suspended: true,
         stats: { poems: 0, likes: 0, followers: 0, following: 0 },
       };
     }
 
-    // Считаем явно. В схеме имена связей перевёрнуты: User.follower — это «на кого Я
-    // подписан», а User.following — «кто подписан на МЕНЯ». Через _count легко перепутать.
+    // Counted explicitly. In the schema the relation names are inverted: User.follower means "who I
+    // follow" and User.following means "who follows ME". Easy to mix up via _count.
     const [poems, likes, followers, following] = await this.prisma.$transaction(
       [
         this.prisma.poem.count({
           where: { authorId: user.id, status: PoemStatus.PUBLISHED },
         }),
-        // Лайки на опубликованных стихах автора
+        // Likes on the author's published poems
         this.prisma.like.count({
           where: { poem: { authorId: user.id, status: PoemStatus.PUBLISHED } },
         }),
-        // Забаненных в списках подписок не показываем — и не считаем
+        // Banned users are not shown in follow lists and not counted
         this.prisma.follow.count({
           where: { followingId: user.id, follower: { bannedAt: null } },
-        }), // подписаны на него
+        }), // the user's followers
         this.prisma.follow.count({
           where: { followerId: user.id, following: { bannedAt: null } },
-        }), // он подписан
+        }), // users they follow
       ],
     );
 

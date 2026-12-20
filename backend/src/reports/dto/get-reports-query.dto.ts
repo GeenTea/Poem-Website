@@ -2,7 +2,7 @@ import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { REPORTABLE_TYPES, type ReportableType } from './create-reports.dto';
 
-// open — ещё не разобранные (resolvedAt пусто), resolved — с решением
+// open = not yet resolved (resolvedAt empty), resolved = has a decision
 export const REPORT_STATUSES = ['open', 'resolved'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 

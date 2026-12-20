@@ -66,7 +66,7 @@ export class FollowsService{
         await this.ensureUserExists(userId);
 
         const rows = await this.prisma.follow.findMany({
-            // Забаненных подписчиков не показываем (данные не трогаем — разбан всё вернёт)
+            // Banned followers are not shown (data untouched, unbanning restores everything)
             where: { followingId: userId, follower: { bannedAt: null } },
             orderBy: { createAt: 'desc'},
             select: {

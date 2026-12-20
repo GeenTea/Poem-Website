@@ -1,6 +1,6 @@
-// Рендер текста стиха: переносы строк и строфы значимы.
+// Renders poem text; line breaks and stanzas matter.
 export function PoemContent() {
-  // TODO: реализовать
+  // TODO: implement
   return null;
 }
 

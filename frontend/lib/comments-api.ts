@@ -1,10 +1,10 @@
-// Клиентский API комментариев. Работает в браузере, поэтому здесь нельзя
-// импортировать next/headers. Запросы идут через прокси app/api/[...path]/route.ts,
-// который сам добавляет токен из httpOnly-cookie.
+// Client API for comments. Runs in the browser, so next/headers can't be
+// imported here. Requests go through the app/api/[...path]/route.ts proxy,
+// which adds the token from the httpOnly cookie.
 import type { CommentViewer, PoemComment } from "@/types/comment";
 
 export const COMMENTS_PAGE_SIZE = 10;
-export const COMMENT_MAX_LENGTH = 2000; // как @MaxLength в CreateCommentDto
+export const COMMENT_MAX_LENGTH = 2000; // same as @MaxLength in CreateCommentDto
 
 export class CommentRequestError extends Error {
   constructor(public status: number) {
@@ -12,8 +12,8 @@ export class CommentRequestError extends Error {
   }
 }
 
-// Общая часть всех запросов: JSON-заголовок, проверка статуса, разбор ответа.
-// url — полный путь от корня сайта, например "/api/reports".
+// Shared part of all requests: JSON header, status check, response parsing.
+// url is the full path from the site root, e.g. "/api/reports".
 async function send<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -24,7 +24,7 @@ async function send<T>(url: string, init?: RequestInit): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-// Запросы к комментариям: /api/poems/<path>
+// Comment requests: /api/poems/<path>
 function request<T>(path: string, init?: RequestInit): Promise<T> {
   return send<T>(`/api/poems/${path}`, init);
 }
@@ -50,7 +50,7 @@ export const commentsApi = {
     }),
   remove: (poemId: string, commentId: string) =>
     request<void>(`${enc(poemId)}/comments/${enc(commentId)}`, { method: "DELETE" }),
-  // Жалобы на комментарии — в lib/reports-api.ts (reportsApi.create("COMMENT", ...))
+  // Comment reports live in lib/reports-api.ts (reportsApi.create("COMMENT", ...))
 };
 
 export function commentErrorMessage(error: unknown) {
@@ -62,7 +62,7 @@ export function commentErrorMessage(error: unknown) {
   return "Something went wrong. Please try again.";
 }
 
-/** create/update не возвращают автора — подставляем текущего пользователя. */
+/** create/update don't return the author, so we fill in the current user. */
 export function withViewer(comment: PoemComment, viewer: CommentViewer | null): PoemComment {
   if (comment.author || !viewer) return comment;
   const { id, username, displayName, avatarUrl } = viewer;

@@ -13,7 +13,7 @@ import { AuthGuard } from 'src/auth/guards/auth.guards';
 import type { RequestWithUser } from 'src/auth/types/request-with-user';
 import { NotificationsService } from './notifications.service';
 
-// Уведомления приватные: пользователь берётся только из токена
+// Notifications are private: the user comes only from the token
 @Controller('notifications')
 @UseGuards(AuthGuard)
 export class NotificationsController {

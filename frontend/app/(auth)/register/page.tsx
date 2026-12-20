@@ -7,7 +7,7 @@ export default async function RegisterPage(props: PageProps<"/register">) {
   const [user, { next }] = await Promise.all([getCurrentUser(), props.searchParams]);
   const target = getSafeRedirect(next);
 
-  // Уже вошёл — регистрация не нужна
+  // Already signed in: nothing to register
   if (user) redirect(target);
 
   return (

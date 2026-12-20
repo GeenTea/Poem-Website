@@ -6,16 +6,16 @@ import type { ResolveAction } from "@/types/moderation";
 
 type Props = {
   action: ResolveAction;
-  /** Имя того, на кого жалоба, — для текста подтверждения */
+  /** Name of the reported party, for the confirmation text */
   targetName: string;
-  /** Что убираем при REMOVE_CONTENT: "poem" | "comment" */
+  /** What REMOVE_CONTENT removes: "poem" | "comment" */
   contentLabel: string;
-  /** Отправка решения. Бросит ошибку — покажем её внутри окна */
+  /** Submit the decision. If it throws, the error shows inside the dialog */
   onConfirm: (note: string) => Promise<void>;
   onClose: () => void;
 };
 
-// Тексты окна для каждого действия
+// Dialog copy per action
 function copyFor(action: ResolveAction, targetName: string, contentLabel: string) {
   switch (action) {
     case "DISMISS":
@@ -50,8 +50,8 @@ function copyFor(action: ResolveAction, targetName: string, contentLabel: string
 }
 
 /**
- * Подтверждение решения по жалобе с необязательной заметкой.
- * Как ReportDialog: встроенный <dialog> + showModal(), родитель рендерит окно только пока оно открыто.
+ * Confirms a report decision with an optional note.
+ * Like ReportDialog: native <dialog> + showModal(); the parent renders it only while open.
  */
 export function ResolveDialog({ action, targetName, contentLabel, onConfirm, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -75,7 +75,7 @@ export function ResolveDialog({ action, targetName, contentLabel, onConfirm, onC
     setPending(true);
     setError(null);
     try {
-      await onConfirm(note.trim()); // при успехе родитель сам закроет окно
+      await onConfirm(note.trim()); // the parent closes the dialog on success
     } catch (err) {
       setError(moderationErrorMessage(err));
       setPending(false);

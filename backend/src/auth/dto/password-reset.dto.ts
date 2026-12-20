@@ -12,7 +12,7 @@ import { normalizeEmailTransform } from 'src/common/email';
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-// Шаг 1: на какой email отправить код
+// Step 1: which email to send the code to
 export class ForgotPasswordDto {
   @Transform(normalizeEmailTransform)
   @IsEmail()
@@ -20,7 +20,7 @@ export class ForgotPasswordDto {
   email!: string;
 }
 
-// Шаг 2: проверить код из письма
+// Step 2: verify the code from the email
 export class VerifyResetCodeDto {
   @Transform(normalizeEmailTransform)
   @IsEmail()
@@ -32,7 +32,7 @@ export class VerifyResetCodeDto {
   code!: string;
 }
 
-// Шаг 3: новый пароль (правила как при регистрации)
+// Step 3: new password (same rules as registration)
 export class ResetPasswordDto {
   @IsString()
   @IsNotEmpty()

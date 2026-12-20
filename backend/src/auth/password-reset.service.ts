@@ -25,17 +25,17 @@ import {
   sha256,
 } from 'src/common/codes';
 
-// Одна и та же ошибка для «нет такого email», «неверный код», «код истёк», «попытки кончились»:
-// по ответу нельзя понять, что именно не так — и есть ли вообще такой аккаунт.
+// One shared error for "no such email", "wrong code", "code expired" and "out of attempts",
+// so the response doesn't reveal what went wrong or whether the account exists.
 const INVALID_CODE = 'Invalid or expired code';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Восстановление пароля в 3 шага:
- *   1. forgot(email)        → письмо с 6-значным кодом
- *   2. verify(email, code)  → одноразовый resetToken
- *   3. reset(token, pass)   → новый пароль, все старые сессии отозваны, выдаём новые токены
+ * Password recovery in 3 steps:
+ *   1. forgot(email)        -> email with a 6-digit code
+ *   2. verify(email, code)  -> one-time resetToken
+ *   3. reset(token, pass)   -> new password, all old sessions revoked, new tokens issued
  */
 @Injectable()
 export class PasswordResetService {
@@ -47,14 +47,13 @@ export class PasswordResetService {
     private readonly auth: AuthService,
   ) {}
 
-  // ---------- Шаг 1 ----------
   async forgot(email: string) {
     const user = await this.findUserByEmail(email);
 
-    // Аккаунта нет — отвечаем так же, как если бы письмо ушло
+    // No such account: answer as if the email was sent
     if (!user) return { ok: true };
 
-    // Слишком часто — молча не отправляем (ошибка 429 выдала бы, что аккаунт существует)
+    // Too frequent: silently skip sending (a 429 would reveal that the account exists)
     const last = await this.prisma.passwordReset.findFirst({
       where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
@@ -63,9 +62,9 @@ export class PasswordResetService {
     if (last && Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS)
       return { ok: true };
 
-    // Не больше MAX_RESET_CODES_PER_DAY кодов на аккаунт за сутки: иначе код можно было бы
-    // перебирать бесконечно (5 попыток на код × новый код каждую минуту), а жертве каждую
-    // минуту приходило бы письмо. Сверх лимита тоже молча отвечаем { ok: true }.
+    // Cap codes per account per day at MAX_RESET_CODES_PER_DAY: otherwise codes could be brute-forced
+    // indefinitely (5 attempts per code x a new code every minute) while the victim gets an email
+    // every minute. Over the limit we also silently answer { ok: true }.
     const now = new Date();
     const dayAgo = new Date(now.getTime() - DAY_MS);
     const sentToday = await this.prisma.passwordReset.count({
@@ -73,8 +72,8 @@ export class PasswordResetService {
     });
     if (sentToday >= MAX_RESET_CODES_PER_DAY) return { ok: true };
 
-    // Новый код отменяет все прежние незавершённые заявки. Не удаляем их, а «просрочиваем»:
-    // записи за последние сутки нужны для подсчёта лимита. Удаляем только старше суток.
+    // A new code cancels all earlier pending requests. They are expired rather than deleted, because
+    // the last 24h of rows are needed to count the daily limit. Only rows older than a day are deleted.
     const code = generateCode();
     await this.prisma.$transaction([
       this.prisma.passwordReset.deleteMany({
@@ -103,14 +102,13 @@ export class PasswordResetService {
         ),
       );
     } catch (error) {
-      // Не говорим клиенту — иначе снова выдали бы, что аккаунт есть
+      // Don't tell the client, or it would again reveal that the account exists
       this.logger.error('Failed to send password reset email', error);
     }
 
     return { ok: true };
   }
 
-  // ---------- Шаг 2 ----------
   async verify(email: string, code: string) {
     const user = await this.findUserByEmail(email);
     if (!user) throw new BadRequestException(INVALID_CODE);
@@ -122,8 +120,8 @@ export class PasswordResetService {
     if (!reset || reset.expiresAt < new Date())
       throw new BadRequestException(INVALID_CODE);
 
-    // Сначала атомарно «тратим» попытку, потом сравниваем. Так даже параллельные запросы
-    // не смогут сделать больше MAX_CODE_ATTEMPTS проверок одного кода.
+    // Spend the attempt atomically first, then compare, so even parallel requests
+    // can't make more than MAX_CODE_ATTEMPTS checks of one code.
     const { count } = await this.prisma.passwordReset.updateMany({
       where: { id: reset.id, attempts: { lt: MAX_CODE_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
@@ -132,7 +130,7 @@ export class PasswordResetService {
       throw new BadRequestException(INVALID_CODE);
     }
 
-    // Код верный → одноразовый токен на смену пароля (в БД — только его хэш)
+    // Correct code: issue a one-time password-reset token (only its hash is stored in the DB)
     const resetToken = generateToken();
     await this.prisma.passwordReset.update({
       where: { id: reset.id },
@@ -145,7 +143,6 @@ export class PasswordResetService {
     return { resetToken };
   }
 
-  // ---------- Шаг 3 ----------
   async reset(resetToken: string, password: string, client: ClientInfo) {
     const reset = await this.prisma.passwordReset.findUnique({
       where: { resetTokenHash: sha256(resetToken) },
@@ -166,7 +163,7 @@ export class PasswordResetService {
         'This reset link has expired. Please start again.',
       );
     }
-    // Забаненному сессию не выдаём. Проверяем до смены пароля: заявка остаётся нетронутой
+    // Banned users get no session. Checked before the password change so the request stays untouched
     if (reset.user.bannedAt) {
       throw new ForbiddenException(ACCOUNT_SUSPENDED);
     }
@@ -175,7 +172,7 @@ export class PasswordResetService {
     const now = new Date();
 
     await this.prisma.$transaction(async (tx) => {
-      // Закрываем заявку; usedAt: null в условии — защита от двойного использования токена
+      // Close the request; usedAt: null in the condition prevents using the token twice
       const { count } = await tx.passwordReset.updateMany({
         where: { id: reset.id, usedAt: null },
         data: { usedAt: now },
@@ -188,14 +185,14 @@ export class PasswordResetService {
         data: { passwordHash },
       });
 
-      // Выходим со всех устройств: кто знал старый пароль, больше не сможет обновить токен
+      // Log out everywhere: whoever knew the old password can no longer refresh a token
       await tx.session.updateMany({
         where: { userId: reset.userId, revokedAt: null },
         data: { revokedAt: now },
       });
     });
 
-    // Новая сессия на этом устройстве — пользователь сразу вошёл
+    // New session on this device so the user is logged in right away
     const tokens = await this.auth.issueTokens(reset.userId, client);
 
     const { user } = reset;
@@ -216,7 +213,7 @@ export class PasswordResetService {
 
   // ---------- helpers ----------
 
-  // Email без учёта регистра: «Eli@Test.dev» и «eli@test.dev» — один аккаунт
+  // Case-insensitive email: "Eli@Test.dev" and "eli@test.dev" are the same account
   private findUserByEmail(email: string) {
     return this.prisma.user.findFirst({
       where: { email: { equals: normalizeEmail(email), mode: 'insensitive' } },

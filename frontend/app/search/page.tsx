@@ -24,7 +24,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   let poems;
   let viewer;
   try {
-    // Стихи и текущий пользователь (для меню «⋯») — параллельно
+    // Poems and current user (for the "..." menu) in parallel
     [poems, viewer] = await Promise.all([getPoems({ q: query }), getCurrentUser()]);
   } catch (error) {
     console.error(error);

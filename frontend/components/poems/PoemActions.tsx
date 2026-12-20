@@ -12,13 +12,13 @@ export type PoemActionsViewer = Pick<User, "id" | "role">;
 
 type Props = {
   poem: PoemActionsPoem;
-  /** Текущий пользователь; null — гость (меню не показываем) */
+  /** Current user; null for guests (no menu) */
   viewer: PoemActionsViewer | null;
 };
 
 /**
- * Меню «⋯» стиха: Edit (только автор), Hide / Unhide (автор и модераторы, по правилам плана).
- * Если прав нет ни на одно действие — ничего не рисует.
+ * "⋯" poem menu: Edit (author only), Hide / Unhide (author and moderators).
+ * Renders nothing if the user has no permitted action.
  */
 export function PoemActions({ poem, viewer }: Props) {
   const router = useRouter();
@@ -29,7 +29,7 @@ export function PoemActions({ poem, viewer }: Props) {
 
   const isAuthor = viewer.id === poem.authorId;
   const isMod = isModerator(viewer);
-  // Скрыл сам автор — значит, автор может и вернуть
+  // Hidden by the author, so the author may unhide
   const hiddenByAuthor = poem.hiddenById === poem.authorId;
 
   async function run(action: "hide" | "unhide") {
@@ -37,7 +37,7 @@ export function PoemActions({ poem, viewer }: Props) {
     setError(null);
     try {
       await poemsApi[action](poem.id);
-      // Сервер перерисует страницу со свежими данными (прокси уже сбросил кэш ленты)
+      // Server re-renders with fresh data (the proxy already invalidated the feed cache)
       router.refresh();
     } catch (err) {
       setError(poemErrorMessage(err));
@@ -69,7 +69,7 @@ export function PoemActions({ poem, viewer }: Props) {
     if (isMod || (isAuthor && hiddenByAuthor)) {
       items.push({ label: "Unhide", onSelect: () => void run("unhide"), disabled: busy });
     } else if (isAuthor) {
-      // Скрыл модератор — автор вернуть не может, просто объясняем
+      // Hidden by a moderator: the author can't unhide, so just explain
       items.push({ label: "Hidden by a moderator", onSelect: () => {}, disabled: true });
     }
   }

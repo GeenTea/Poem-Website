@@ -1,11 +1,11 @@
-// Модуль только для сервера: импорт из клиентского компонента сломает сборку с понятной ошибкой
+// Server-only module: importing it from a client component fails the build with a clear error
 import "server-only";
 import { requestBackendHeaders } from "@/lib/backend-request-headers";
 
 import { cookies } from "next/headers";
 import type { User } from "@/types/user";
 
-/** accessToken из httpOnly-cookie (только на сервере) */
+/** accessToken from the httpOnly cookie (server only) */
 export async function getAccessToken() {
     return (await cookies()).get("accessToken")?.value ?? null
 }

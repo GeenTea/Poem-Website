@@ -1,10 +1,10 @@
 "use server";
 
-// Server Functions (Server Actions) вкладки «Appearance».
-// "use server" в начале файла делает каждую экспортированную async-функцию серверной:
-// клиентский компонент вызывает её как обычную функцию, а Next сам отправляет POST-запрос.
-// Документация: node_modules/next/dist/docs/01-app/03-api-reference/04-functions/cookies.md
-// (раздел «Understanding cookie behavior in Server Functions») и 01-getting-started/07-mutating-data.md.
+// Server Functions (Server Actions) for the Appearance tab.
+// "use server" turns every exported async function into a server function:
+// the client component calls it like a normal function and Next sends the POST itself.
+// Docs: node_modules/next/dist/docs/01-app/03-api-reference/04-functions/cookies.md
+// ("Understanding cookie behavior in Server Functions") and 01-getting-started/07-mutating-data.md.
 
 import { cookies } from "next/headers";
 import {
@@ -18,19 +18,19 @@ import {
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
-// Аргументы Server Function приходят от клиента — проверяем их, как любые входные данные
+// Server Function arguments come from the client, so validate them like any other input
 async function setPreferenceCookie(name: string, value: string) {
   const store = await cookies();
   store.set(name, value, {
     path: "/",
     maxAge: ONE_YEAR,
     sameSite: "lax",
-    // Читает cookie только сервер (layout), JavaScript в браузере она не нужна
+    // Only the server (layout) reads this cookie, browser JS doesn't need it
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
   });
-  // refresh() не нужен: после изменения cookie в Server Action Next сам перерисовывает
-  // текущую страницу вместе с layout, и тот читает уже новое значение.
+  // No refresh() needed: after a cookie change in a Server Action Next re-renders
+  // the current page with the layout, which reads the new value.
 }
 
 export async function setTheme(theme: Theme): Promise<{ ok: boolean }> {

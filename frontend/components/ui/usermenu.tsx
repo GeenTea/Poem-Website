@@ -20,21 +20,21 @@ return name
 }
 
 /**
- * Колокольчик + аватар. Счётчик непрочитанных один на оба, поэтому они в одном компоненте:
- * - ПК (md и шире): колокольчик с числом рядом с аватаром;
- * - телефон: колокольчика нет, о непрочитанных говорит красная точка на аватаре,
- *   а пункт «Notifications» с числом — в боковом меню (Sidebar).
+ * Bell + avatar. They share one unread count, so they live in one component:
+ * - desktop (md+): bell with a count next to the avatar;
+ * - phone: no bell; a red dot on the avatar signals unread,
+ *   and the "Notifications" item with its count is in the sidebar.
  */
 export function UserMenu({ user }: { user: User }){
     const pathname = usePathname()
-    // Запоминаем, НА КАКОЙ странице меню открыли. Ушли на другую страницу — pathname изменился,
-    // и меню считается закрытым само, без эффекта и лишнего setState
+    // Remember WHICH page the menu was opened on. If the pathname changes,
+    // the menu counts as closed, with no effect or extra setState
     const [openedOn, setOpenedOn] = useState<string | null>(null)
     const isOpen = openedOn === pathname
     const close = () => setOpenedOn(null)
     const menuRef = useRef<HTMLDivElement>(null)
 
-    // Пока меню открыто: клик мимо него или Escape — закрыть
+    // While open: a click outside or Escape closes it
     useEffect(() => {
         if (!isOpen) return
         function onPointerDown(event: PointerEvent) {
@@ -79,7 +79,7 @@ export function UserMenu({ user }: { user: User }){
                     aria-label="Account menu"
                     className="focus-ring relative block rounded-full"
                 >
-                    {/* size-10 — как у остальных кнопок шапки */}
+                    {/* size-10 matches the other header buttons */}
                     {user.avatarUrl ? (
                       <img
                         src={resolveAvatarUrl(user.avatarUrl) ?? undefined}
@@ -92,7 +92,7 @@ export function UserMenu({ user }: { user: User }){
                       </span>
                     )}
 
-                    {/* Только на телефоне: красная точка — есть непрочитанные уведомления */}
+                    {/* Phone only: red dot when there are unread notifications */}
                     {unread > 0 && (
                       <span className="absolute -left-0.5 -top-0.5 size-3 rounded-full bg-[var(--accent)] ring-2 ring-[var(--cream)] md:hidden">
                         <span className="sr-only">{`${unread} unread notifications`}</span>
@@ -108,9 +108,9 @@ export function UserMenu({ user }: { user: User }){
     )
 }
 
-/* User Panel (ПК) */
+/* User panel (desktop) */
 
-// onNavigate — закрыть меню по клику на пункт (нужно и когда ссылка ведёт на текущую страницу)
+// onNavigate closes the menu on item click (needed even when the link points to the current page)
 function Panel({ user, onNavigate }: { user: User; onNavigate: () => void }){
   return (
     <div className="bg-menu absolute right-0 top-full mt-2 w-48 rounded-xl p-3 text-sm text-[var(--ink)] shadow-lg hidden md:block">
@@ -142,7 +142,7 @@ function Panel({ user, onNavigate }: { user: User; onNavigate: () => void }){
             Settings
           </Link>
         </li>
-        {/* Раздел модерации — только модераторам и админам */}
+        {/* Moderation section: moderators and admins only */}
         {isModerator(user) && (
           <li>
             <Link

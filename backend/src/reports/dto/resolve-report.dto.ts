@@ -1,7 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
-// Чем закончить жалобу: отклонить, убрать контент (стих — скрыть, комментарий — удалить), забанить автора
+// How to close a report: dismiss, remove the content (hide a poem, delete a comment), or ban the author
 export const RESOLVE_ACTIONS = ['DISMISS', 'REMOVE_CONTENT', 'BAN_USER'] as const;
 export type ResolveAction = (typeof RESOLVE_ACTIONS)[number];
 
@@ -10,7 +10,7 @@ export class ResolveReportDto {
     @IsIn(RESOLVE_ACTIONS)
     action!: ResolveAction;
 
-    // Заметка модератора — попадёт в журнал (а при бане станет причиной бана)
+    // Moderator's note; goes to the log (and becomes the ban reason on a ban)
     @IsOptional()
     @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
     @IsString()

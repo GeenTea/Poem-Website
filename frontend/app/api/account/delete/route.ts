@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { backendHeaders, errorHeaders } from "../../auth/client-headers";
 
-// Удаление аккаунта. Свой обработчик (а не общий прокси), потому что после успешного
-// удаления нужно стереть httpOnly-cookie с токенами — браузер сам этого сделать не может.
+// Own handler instead of the generic proxy: after a successful delete we have to clear
+// the httpOnly token cookies, and the browser can't do that itself.
 export async function POST(request: Request) {
   const cookieStore = await cookies();
   const token = cookieStore.get("accessToken")?.value;
@@ -23,11 +23,11 @@ export async function POST(request: Request) {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      // Ошибку (например, 400 «Password is incorrect») отдаём как есть — покажем её в окне
+      // Pass the error through as-is (e.g. 400 "Password is incorrect") so the dialog can show it
       return NextResponse.json(data, { status: response.status, headers: errorHeaders(response) });
     }
 
-    // Аккаунта больше нет — выходим: удаляем cookie с токенами
+    // Account is gone: clear the token cookies
     cookieStore.delete("accessToken");
     cookieStore.delete("refreshToken");
     return NextResponse.json({ ok: true });

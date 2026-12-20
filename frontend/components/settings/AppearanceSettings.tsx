@@ -6,11 +6,11 @@ import type { PoemSize, Theme } from "@/lib/preferences";
 import { setPoemSize, setTheme } from "@/app/settings/actions";
 import { FormMessage, SectionHeader } from "@/components/settings/ui";
 
-// Вкладка «Appearance»: тема и размер текста стихов. Текущие значения приходят со страницы
-// (сервер прочитал cookie). Выбор применяется сразу: сначала меняем атрибут на <html>
-// (оптимистично, без ожидания сервера), потом Server Function сохраняет cookie.
-// Значения перечислены здесь, а не импортированы из lib/preferences: тот файл использует
-// next/headers и может работать только на сервере (отсюда берём лишь типы).
+// "Appearance" tab: theme and poem text size. Current values come from the page
+// (the server read the cookie). A choice applies immediately: first the <html> attribute
+// changes (optimistically), then a Server Function saves the cookie.
+// Values are listed here rather than imported from lib/preferences: that file uses
+// next/headers and is server-only (we only take types from it).
 
 const THEME_OPTIONS: { value: Theme; label: string; hint: string }[] = [
   { value: "light", label: "Light", hint: "Warm cream paper" },
@@ -23,7 +23,7 @@ const SIZE_OPTIONS: { value: PoemSize; label: string; name: string }[] = [
   { value: "l", label: "L", name: "Large" },
 ];
 
-// Цвета мини-превью намеренно «зашиты»: карточка показывает тему, а не текущую палитру
+// Preview colors are hardcoded on purpose: each card shows its own theme, not the current palette
 const SWATCH: Record<Theme, { bg: string; card: string; line: string; muted: string; accent: string }> = {
   light: { bg: "#fff7eb", card: "#f9f0e0", line: "#2f3122", muted: "#5f6349", accent: "#cc3a63" },
   dark: { bg: "#1d1b16", card: "#2a271f", line: "#efe7d6", muted: "#b4ab97", accent: "#e0577d" },
@@ -34,13 +34,13 @@ the window keeps the colour of the street —
 and every line I almost said again
 waits on the sill, unfinished, small and sweet.`;
 
-/** Меняет атрибут на <html> — CSS сразу подхватывает новую тему/размер */
+/** Sets the attribute on <html> so CSS picks up the new theme/size immediately */
 function setHtmlAttribute(name: "data-theme" | "data-poem-size", value: string) {
   document.documentElement.setAttribute(name, value);
 }
 
 export function AppearanceSettings({ theme, poemSize }: { theme: Theme; poemSize: PoemSize }) {
-  // Локальное состояние — чтобы выбор отображался мгновенно (оптимистичный интерфейс)
+  // Local state so the choice shows instantly (optimistic UI)
   const [currentTheme, setCurrentTheme] = useState(theme);
   const [currentSize, setCurrentSize] = useState(poemSize);
   const [error, setError] = useState<string | null>(null);
@@ -51,13 +51,13 @@ export function AppearanceSettings({ theme, poemSize }: { theme: Theme; poemSize
     const previous = currentTheme;
     setCurrentTheme(next);
     setError(null);
-    setHtmlAttribute("data-theme", next); // сразу перекрасить страницу
+    setHtmlAttribute("data-theme", next); // repaint the page right away
     startTransition(async () => {
       try {
         const { ok } = await setTheme(next);
         if (!ok) throw new Error();
       } catch {
-        // Не сохранилось — возвращаем как было
+        // Save failed: roll back
         setCurrentTheme(previous);
         setHtmlAttribute("data-theme", previous);
         setError("Couldn't save the theme. Please try again.");
@@ -85,7 +85,6 @@ export function AppearanceSettings({ theme, poemSize }: { theme: Theme; poemSize
 
   return (
     <div className="space-y-10">
-      {/* ---------- Тема ---------- */}
       <div>
         <SectionHeader title="Theme" description="Choose how Poem Nest looks on this device." />
 
@@ -106,7 +105,7 @@ export function AppearanceSettings({ theme, poemSize }: { theme: Theme; poemSize
                     : "border-[var(--glass-border)] bg-surface hover:border-[var(--glass-border-strong)]"
                 }`}
               >
-                {/* Мини-превью: фон страницы, карточка со «строками» стиха и кнопкой */}
+                {/* Mini preview: page background, a card with poem "lines" and a button */}
                 <span
                   aria-hidden
                   className="block overflow-hidden rounded-xl border border-[var(--glass-border)] p-3"
@@ -139,7 +138,6 @@ export function AppearanceSettings({ theme, poemSize }: { theme: Theme; poemSize
         </div>
       </div>
 
-      {/* ---------- Размер текста стихов ---------- */}
       <div>
         <SectionHeader
           title="Poem text size"
@@ -172,7 +170,7 @@ export function AppearanceSettings({ theme, poemSize }: { theme: Theme; poemSize
           })}
         </div>
 
-        {/* Живой образец: обёртка со своим data-poem-size задаёт размер именно для него */}
+        {/* Live sample: the wrapper's own data-poem-size sets the size just for it */}
         <figure
           data-poem-size={currentSize}
           className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-surface px-5 py-4"

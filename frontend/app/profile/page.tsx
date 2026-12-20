@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 
-// «Мой профиль» — это публичная страница автора, только своя.
-// Гость → вход, вошедший → /authors/<свой username>.
+// "My profile" is just the public author page, but your own.
+// Guest -> login, signed in -> /authors/<own username>.
 export default async function ProfilePage() {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/profile")}`);

@@ -1,9 +1,9 @@
-// Клиентский API уведомлений (браузер). Токен добавляет прокси app/api/[...path].
+// Client API for notifications (browser). The token is added by the app/api/[...path] proxy.
 import type { NotificationPage } from "@/types/notification";
 
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
-/** Событие, по которому колокольчик в хедере перезапрашивает счётчик. */
+/** Event that makes the header bell refetch its counter. */
 export const NOTIFICATIONS_CHANGED_EVENT = "notifications:changed";
 
 export function emitNotificationsChanged() {

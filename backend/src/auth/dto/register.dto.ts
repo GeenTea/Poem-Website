@@ -16,14 +16,14 @@ import {
 import { normalizeEmailTransform } from 'src/common/email';
 
 export class RegisterDto {
-  // Как в настройках: a–z, 0–9, "_" и ".", 3–20 символов, в нижнем регистре
+  // Same as in settings: a-z, 0-9, "_" and ".", 3-20 chars, lowercase
   @Transform(normalizeUsername)
   @IsNotEmpty()
   @IsString()
   @Matches(USERNAME_PATTERN, { message: USERNAME_RULE_MESSAGE })
   username!: string;
 
-  // Храним без пробелов и в нижнем регистре: «Foo@x» и «foo@x» — один адрес
+  // Stored trimmed and lowercased: "Foo@x" and "foo@x" are the same address
   @Transform(normalizeEmailTransform)
   @IsNotEmpty()
   @IsEmail()

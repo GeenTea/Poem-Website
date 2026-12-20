@@ -17,7 +17,7 @@ export function HeaderSearch() {
     <Form
       action="/search"
       role="search"
-      // data-open читает шапка (Header.tsx): на телефоне прячет остальные элементы
+      // Header.tsx reads data-open to hide the other items on mobile
       data-open={open ? "" : undefined}
       className={cn("relative flex items-center", open && "max-sm:flex-1")}
     >
@@ -43,7 +43,7 @@ export function HeaderSearch() {
           "glass-pill focus-ring h-10 rounded-full text-sm text-[var(--ink)]",
           "placeholder:text-[var(--ink-muted)] outline-none",
           "transition-all duration-300 ease-out",
-          // На телефоне открытое поле — на всю ширину шапки, на ПК — фиксированной ширины
+          // Full header width when open on mobile, fixed width on desktop
           open
             ? "w-full pl-4 pr-11 opacity-100 sm:w-60"
             : "pointer-events-none w-10 opacity-0",

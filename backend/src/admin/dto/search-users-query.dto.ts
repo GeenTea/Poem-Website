@@ -8,8 +8,8 @@ export class SearchUsersQueryDto {
     @MaxLength(100)
     q?: string;
 
-    // ?roles=MODERATOR,ADMIN — только пользователи с этими ролями (страница Team).
-    // В query всё приходит строкой, поэтому сначала режем её по запятой в массив
+    // ?roles=MODERATOR,ADMIN returns only users with those roles (Team page).
+    // Query values arrive as strings, so split on commas first
     @IsOptional()
     @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',') : value))
     @IsArray()

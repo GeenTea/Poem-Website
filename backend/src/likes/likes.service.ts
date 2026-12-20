@@ -61,7 +61,7 @@ export class LikesService {
     }
   }
 
-  // Лайкнул ли текущий пользователь стих — чтобы показать закрашенное сердце
+  // Whether the current user liked the poem, to show a filled heart
   async isPoemLiked(poemId: string, userId: string) {
     const like = await this.prisma.like.findUnique({
       where: { poemId_userId: { poemId, userId } },
@@ -80,7 +80,7 @@ export class LikesService {
     return { poemId, count };
   }
 
-  // Список пользователей, лайкнувших стих. Доступен только автору стиха.
+  // Users who liked a poem. Only the poem's author can see this.
   async showPoemLikes(poemId: string, userId: string, page = 1, limit = 10) {
     const poem = await this.prisma.poem.findUnique({
       where: { id: poemId },
@@ -123,13 +123,13 @@ export class LikesService {
     return { items, total, page: safePage, limit: take };
   }
 
-  // Стихи, которые лайкнул сам пользователь. Приватно: userId берётся только из токена.
+  // Poems the user liked. Private: userId comes only from the token.
   async showUserLikes(userId: string, page = 1, limit = 10) {
     const { safePage, skip, take } = this.paginate(page, limit);
 
     const where: Prisma.LikeWhereInput = {
       userId,
-      // Стихи забаненных авторов скрыты и здесь
+      // Banned authors' poems are hidden here too
       poem: { status: 'PUBLISHED', author: { bannedAt: null } },
     };
 
@@ -164,7 +164,7 @@ export class LikesService {
     return { items, total, page: safePage, limit: take };
   }
 
-  // ==================== Лайки комментариев ====================
+  // Comment likes
 
   async addLikeComment(poemId: string, commentId: string, userId: string) {
     const comment = await this.getCommentOnPublishedPoem(poemId, commentId);
@@ -212,7 +212,7 @@ export class LikesService {
     }
   }
 
-  // Опубликованный стих незабаненного автора; иначе 404 — как будто стиха нет
+  // Published poem by a non-banned author; otherwise 404, as if the poem didn't exist
   private async getPublishedPoem(poemId: string) {
     const poem = await this.prisma.poem.findUnique({
       where: { id: poemId, status: 'PUBLISHED', author: { bannedAt: null } },
@@ -228,7 +228,7 @@ export class LikesService {
   private async getCommentOnPublishedPoem(poemId: string, commentId: string) {
     await this.getPublishedPoem(poemId);
 
-    // Комментарий забаненного скрыт — лайкнуть его нельзя
+    // A banned user's comment is hidden, so it can't be liked
     const comment = await this.prisma.comment.findFirst({
       where: { id: commentId, poemId, author: { bannedAt: null } },
     });

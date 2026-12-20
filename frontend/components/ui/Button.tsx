@@ -1,5 +1,5 @@
 export function Button() {
-  // TODO: реализовать
+  // TODO: implement
   return null;
 }
 

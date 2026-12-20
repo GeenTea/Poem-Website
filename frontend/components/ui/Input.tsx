@@ -1,5 +1,5 @@
 export function Input() {
-  // TODO: реализовать
+  // TODO: implement
   return null;
 }
 

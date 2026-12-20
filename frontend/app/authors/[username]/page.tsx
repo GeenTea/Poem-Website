@@ -13,7 +13,7 @@ import type { AuthorProfile } from "@/types/user";
 
 const card = "auth-card rounded-[28px] bg-[var(--glass)]";
 
-/** Профиль или 404 (несуществующий автор) */
+/** Profile, or 404 for a nonexistent author */
 async function loadProfile(username: string): Promise<AuthorProfile> {
   try {
     return await getAuthorProfile(username);
@@ -23,8 +23,8 @@ async function loadProfile(username: string): Promise<AuthorProfile> {
   }
 }
 
-// Заголовок вкладки — имя автора. Тот же запрос, что и в странице,
-// Next.js мемоизирует, поэтому к бэкенду он уйдёт один раз.
+// Tab title is the author's name. Same request as the page itself;
+// Next memoizes it, so the backend is hit once.
 export async function generateMetadata(props: PageProps<"/authors/[username]">): Promise<Metadata> {
   const { username } = await props.params;
   try {
@@ -43,7 +43,7 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
 
   const [profile, viewer] = await Promise.all([loadProfile(username), getCurrentUser()]);
 
-  // Забаненный автор: только шапка и уведомление — без стихов, статистики, Follow и жалобы
+  // Banned author: header and notice only, no poems, stats, Follow or report
   if (profile.suspended) return <SuspendedProfile profile={profile} />;
 
   const [poems, isFollowing] = await Promise.all([
@@ -53,13 +53,13 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
 
   const name = profile.displayName || profile.username;
   const isOwnProfile = viewer?.id === profile.id;
-  // Пожаловаться можно только войдя и не на себя
+  // Reporting requires being signed in and not reporting yourself
   const canReport = !!viewer && !isOwnProfile;
   const joined = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
     new Date(profile.createdAt),
   );
 
-  // href — плитка ведёт на список (у Poems списка нет: стихи и так ниже на странице)
+  // href makes the tile link to a list (Poems has none, the poems are right below)
   const stats: { label: string; value: number; href?: string }[] = [
     { label: "Poems", value: profile.stats.poems },
     { label: "Followers", value: profile.stats.followers, href: `/authors/${profile.username}/followers` },
@@ -68,16 +68,15 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 ">
-      {/* ---------- Карточка профиля ---------- */}
       <section aria-labelledby="author-name" className={`${card} relative p-6 sm:p-8`}>
-        {/* «⋯» → Report user: в правом верхнем углу, только вошедшим и не на своём профиле */}
+        {/* "..." menu with Report user: top right, only for signed-in users on someone else's profile */}
         {canReport && (
           <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
             <ReportUserMenu userId={profile.id} username={profile.username} name={name} bio={profile.bio} />
           </div>
         )}
 
-        {/* sm:pr-8 — чтобы кнопка Follow не залезала под «⋯» */}
+        {/* sm:pr-8 keeps the Follow button from sliding under the "..." menu */}
         <div className={`flex flex-col gap-5 sm:flex-row sm:items-start ${canReport ? "sm:pr-8" : ""}`}>
           <Avatar src={profile.avatarUrl} name={name} size="xl" className="ring-1 ring-[var(--glass-border)]" />
 
@@ -97,7 +96,7 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
             </p>
           </div>
 
-          {/* Действия справа: чужой профиль — Follow, свой — Edit profile, гость — Follow ведёт на вход */}
+          {/* Right side: Follow on other profiles, Edit profile on your own, guests get Follow that leads to login */}
           <div className="flex shrink-0 gap-2 sm:flex-col">
             {isOwnProfile ? (
               <Link
@@ -119,7 +118,6 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
           </div>
         </div>
 
-        {/* ---------- Статистика ---------- */}
         <dl className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {stats.map((s) => (
             <div
@@ -133,8 +131,8 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
               </dt>
               <dd className="mt-1 font-serif text-2xl text-ink">
                 {s.href ? (
-                  // «Растянутая» ссылка: after:absolute inset-0 накрывает всю плитку,
-                  // поэтому кликабельна плитка целиком, а разметка <dt>/<dd> остаётся правильной
+                  // Stretched link: after:absolute inset-0 covers the whole tile,
+                  // so the entire tile is clickable while the <dt>/<dd> markup stays valid
                   <Link
                     href={s.href}
                     aria-label={`${formatCount(s.value)} ${s.label.toLowerCase()} — show list`}
@@ -151,7 +149,6 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
         </dl>
       </section>
 
-      {/* ---------- Стихи автора ---------- */}
       <section aria-labelledby="poems-heading" className="mt-10">
         <h2 id="poems-heading" className="mb-5 font-serif text-2xl text-ink">
           Published poems
@@ -172,7 +169,7 @@ export default async function AuthorPage(props: PageProps<"/authors/[username]">
             )}
           </div>
         ) : (
-          // Колонки (masonry), как в ленте: карточки разной высоты не оставляют дыр
+          // Masonry columns like the feed: cards of different heights leave no gaps
           <div className="columns-1 gap-6 md:columns-2">
             {poems.map((poem) => (
               <div key={poem.id} className="mb-6 break-inside-avoid">

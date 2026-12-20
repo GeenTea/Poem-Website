@@ -9,7 +9,7 @@ import { AdminModule } from 'src/admin/admin.module';
 @Module({
   providers: [ReportsService],
   controllers: [ReportsController],
-  // ModerationModule — журнал; AdminModule — AdminBansService для бана по жалобе
+  // ModerationModule is the log; AdminModule provides AdminBansService for banning from a report
   imports: [PrismaModule, NotificationsModule, ModerationModule, AdminModule],
 })
 export class ReportsModule {}

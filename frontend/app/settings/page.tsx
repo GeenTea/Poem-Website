@@ -11,7 +11,7 @@ import { getPreferences } from "@/lib/preferences";
 
 export const metadata = { title: "Settings" };
 
-// Вкладки настроек. Новая вкладка — строка здесь и свой блок ниже.
+// Settings tabs. A new tab is a line here plus its own block below.
 const tabs = [
   { id: "security", label: "Security and Privacy" },
   { id: "appearance", label: "Appearance" },
@@ -19,8 +19,8 @@ const tabs = [
 ] as const;
 type TabId = (typeof tabs)[number]["id"];
 
-// Настройки аккаунта. Активная вкладка — в адресе (?tab=security): ссылку на нужную
-// вкладку можно скопировать, а при обновлении страницы вкладка сохраняется.
+// Account settings. The active tab lives in the URL (?tab=security), so a tab link can be
+// copied and the tab survives a page refresh.
 export default async function SettingsPage(props: PageProps<"/settings">) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/settings")}`);
@@ -33,11 +33,10 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
       <h1 className="mb-6 font-serif text-4xl text-ink md:ml-48">Settings</h1>
 
       {/*
-        Вкладки-закладки, как у папки, в стиле остальных карточек сайта (стекло, тонкая рамка).
-        Стык без шва: активная вкладка на 1px заходит ПОВЕРХ рамки карточки (z-10, -mr-px / -mb-px)
-        и не имеет рамки со стороны карточки. Фон у обеих чуть плотнее обычного стекла (токен --surface-strong),
-        поэтому перекрытый кусочек рамки не просвечивает — вкладка и карточка читаются одной фигурой.
-        Телефон: вкладки сверху. От md: слева, чуть ниже верхнего края карточки.
+        Folder-style tabs matching the site's glass cards. The active tab overlaps the card border
+        by 1px (z-10, -mr-px / -mb-px) and has no border on the card side, so the join looks seamless.
+        Both use the denser --surface-strong so the covered piece of border doesn't show through.
+        Phone: tabs on top. md and up: on the left, slightly below the card's top edge.
       */}
       <div className="flex flex-col md:flex-row md:items-start">
         <nav
@@ -51,7 +50,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                 key={t.id}
                 href={`/settings?tab=${t.id}`}
                 aria-current={isActive ? "page" : undefined}
-                // replace: вкладки не засоряют историю браузера
+                // replace: tabs don't clutter browser history
                 replace
                 scroll={false}
                 className={`focus-ring relative block border border-[var(--glass-border)] px-5 py-3.5 text-sm font-medium
@@ -59,7 +58,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                   rounded-t-xl md:rounded-l-xl md:rounded-tr-none md:text-right
                   ${
                     isActive
-                      ? // Сторона, прилегающая к карточке, — без рамки и поверх рамки карточки
+                      ? // The side touching the card has no border and sits over the card's border
                         "z-10 -mb-px border-b-0 bg-surface-strong text-ink shadow-[var(--glass-highlight)] md:-mr-px md:mb-0 md:border-b md:border-r-0 md:shadow-[-8px_8px_20px_rgba(90,72,40,0.08),var(--glass-highlight)]"
                       : "mb-1 bg-[var(--glass)] text-ink-muted hover:bg-input-bg hover:text-ink md:mb-0 md:mr-2"
                   }`}
@@ -70,9 +69,9 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
           })}
         </nav>
 
-        {/* Карточка: та же «стеклянная» auth-card, что у профиля и стихов, только фон плотнее (токен --surface-strong) */}
+        {/* Card: the same glass auth-card as profile and poems, with the denser --surface-strong background */}
         <div className="auth-card relative min-w-0 flex-1 rounded-[28px] bg-surface-strong px-6 sm:px-8">
-          {/* Security and Privacy: пароль, почта, username — разделы одной вкладки */}
+          {/* Security and Privacy: password, email, username are sections of one tab */}
           {active === "security" && (
             <section aria-label="Security and Privacy" className="divide-y divide-[var(--glass-border)]">
               <div id="password" className="scroll-mt-24 py-8">

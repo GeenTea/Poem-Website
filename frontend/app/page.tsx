@@ -19,7 +19,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         console.error(error); 
         return[];
       }),
-      // Кто смотрит — для меню «⋯» на карточках (null — гость)
+      // Viewer, for the "..." menu on cards (null for guests)
       getCurrentUser(),
     ]);
   } catch (error) {

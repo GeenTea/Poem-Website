@@ -10,7 +10,7 @@ type Props = {
   description: string;
 };
 
-/** Переключатель «Keep as draft» — настоящая кнопка role="switch" со всей строкой как зоной клика */
+/** "Keep as draft" toggle: a real role="switch" button with the whole row clickable */
 export function DraftSwitch({ checked, onChange, disabled, label, description }: Props) {
   return (
     <button

@@ -9,13 +9,13 @@ export type ActionMenuItem = {
   disabled?: boolean;
 };
 
-/** Кнопка «⋯» с выпадающим списком действий (комментарий, стих…). */
+/** "⋯" button with a dropdown of actions (comment, poem, ...). */
 export function ActionMenu({ items, label = "Actions" }: { items: ActionMenuItem[]; label?: string }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
-  // Закрываем по клику снаружи и по Escape
+  // Close on outside click and on Escape
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {

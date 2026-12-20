@@ -7,12 +7,12 @@ import { EyeClosed, EyeIcon } from "lucide-react";
 
 
 type RegisterFormProps = {
-  /** Куда перейти после успеха (уже проверено getSafeRedirect) */
+  /** Where to go after success (already validated by getSafeRedirect) */
   next?: string;
 };
 
 export function RegisterForm({ next = "/" }: RegisterFormProps) {
-  // TODO: реализовать
+  // TODO: implement
   const [username,setUserName] = useState<string>("")
   const [email, setEmail] = useState<string>("")
   const [password, setPassword] = useState<string>("")
@@ -64,8 +64,8 @@ export function RegisterForm({ next = "/" }: RegisterFormProps) {
       console.log('Authorize successfull')
 
       router.replace(next)
-      // layout (и хедер в нём) не перерисовывается при переходе —
-      // refresh заново запрашивает серверные компоненты уже с новой cookie
+      // The layout (and header) doesn't re-render on navigation, so refresh to
+      // refetch server components with the new cookie
       router.refresh()
     }catch(error){
       if(error instanceof Error){

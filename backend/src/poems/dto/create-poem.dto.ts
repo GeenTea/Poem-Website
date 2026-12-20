@@ -1,11 +1,11 @@
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
-// Обрезаем пробелы до валидации: "   " превратится в "" и не пройдёт MinLength(1)
+// Trim before validation: "   " becomes "" and fails MinLength(1)
 export const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-// Через API можно только сохранить черновик или опубликовать.
-// ARCHIVED (скрытие) — отдельные эндпоинты hide/unhide.
+// Through the API you can only save a draft or publish.
+// ARCHIVED (hiding) has its own hide/unhide endpoints.
 export const EDITABLE_POEM_STATUSES = ['DRAFT', 'PUBLISHED'] as const;
 export type EditablePoemStatus = (typeof EDITABLE_POEM_STATUSES)[number];
 
@@ -22,7 +22,7 @@ export class CreatePoemDto {
   @MaxLength(20000)
   content!: string;
 
-  // Автора больше не передаём в теле — он берётся из токена (req.user.sub)
+  // The author is no longer sent in the body; it comes from the token (req.user.sub)
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(5)

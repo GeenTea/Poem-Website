@@ -6,7 +6,7 @@ import { Download } from "lucide-react";
 import { DELETE_CONFIRM_WORD, EXPORT_URL, accountApi, errorText, PASSWORD_MAX } from "@/lib/account-api";
 import { Field, PasswordInput, SectionHeader, inputClass, primaryButton } from "./ui";
 
-// Вкладка «Your data»: скачать все стихи и удалить аккаунт.
+// "Your data" tab: download all poems and delete the account.
 export function DataSettings() {
   const [deleting, setDeleting] = useState(false);
 
@@ -17,7 +17,7 @@ export function DataSettings() {
           title="Download your poems"
           description="All your poems, including drafts and hidden ones, in one Markdown file."
         />
-        {/* Обычная ссылка: браузер сам скачает файл (имя берёт из заголовка Content-Disposition) */}
+        {/* Plain link: the browser downloads the file (name comes from Content-Disposition) */}
         <a href={EXPORT_URL} download className={`${primaryButton} inline-flex items-center gap-2`}>
           <Download className="size-4" aria-hidden />
           Download poems.md
@@ -25,7 +25,7 @@ export function DataSettings() {
       </div>
 
       <div className="pt-8">
-        {/* «Опасная зона» — ягодная рамка, чтобы сразу было видно: действие необратимое */}
+        {/* Danger zone: berry border to signal the action is irreversible */}
         <div className="rounded-[24px] border border-berry/60 p-6">
           <h2 className="font-serif text-2xl text-berry">Delete account</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
@@ -46,13 +46,13 @@ export function DataSettings() {
         </div>
       </div>
 
-      {/* Окно рендерим только пока оно открыто — так поля каждый раз начинаются с чистого листа */}
+      {/* Render only while open so the fields start fresh each time */}
       {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
     </div>
   );
 }
 
-/** Модальное окно подтверждения: пароль + слово DELETE. Тот же подход, что в ReportDialog */
+/** Confirmation modal: password + the word DELETE. Same approach as ReportDialog */
 function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -61,7 +61,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // showModal() — окно поверх страницы, Escape закрывает, фокус не уходит наружу
+  // showModal(): layered over the page, Escape closes, focus stays inside
   useEffect(() => {
     dialogRef.current?.showModal();
   }, []);
@@ -79,7 +79,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
     setError(null);
     try {
       await accountApi.deleteAccount(password);
-      // Аккаунта нет, cookie стёрты → на главную гостем; refresh перерисует серверные компоненты (шапку)
+      // Account gone and cookies cleared: go home as a guest; refresh re-renders server components (header)
       router.replace("/");
       router.refresh();
     } catch (err) {

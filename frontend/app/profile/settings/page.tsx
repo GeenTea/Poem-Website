@@ -5,12 +5,12 @@ import { ProfileEditor } from "@/components/profile/ProfileEditor";
 
 export const metadata = { title: "Edit profile" };
 
-// Редактирование своего профиля: на экране только карточка профиля
+// Edit your own profile: only the profile card is shown
 export default async function SettingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/profile/settings")}`);
 
-  // /auth/me не отдаёт bio — берём публичный профиль
+  // /auth/me doesn't return bio, so load the public profile
   const profile = await getAuthorProfile(user.username);
 
   return (

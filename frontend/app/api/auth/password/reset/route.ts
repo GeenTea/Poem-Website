@@ -2,9 +2,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { clientHeaders, errorHeaders } from "../../client-headers";
 
-// Шаг 3 восстановления пароля. Свой обработчик (а не общий прокси), потому что
-// бэкенд в ответ отдаёт токены — их нужно положить в httpOnly-cookie, как при входе.
-// Тогда пользователь после смены пароля сразу авторизован.
+// Step 3 of password recovery. Own handler because the backend returns tokens
+// that must go into httpOnly cookies, same as login, so the user is signed in after the reset.
 export async function POST(request: Request) {
   const body = await request.json();
 

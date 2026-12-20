@@ -33,10 +33,10 @@ const RESOLUTION_LABEL: Record<ReportResolution, string> = {
 
 const badge = "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium";
 
-// Светлая карточка строки внутри песочной карточки раздела (тот же стиль у Users и Log)
+// Light row card inside the sand section card (same style as Users and Log)
 const rowCard = "min-w-0 rounded-2xl bg-surface-strong p-4 sm:p-6";
 
-/** Адрес списка с фильтрами. Значения по умолчанию в адрес не пишем */
+/** List URL with filters. Default values are left out of the URL */
 function reportsHref(status: ReportStatus, type: ReportType | undefined, page = 1) {
   const params = new URLSearchParams();
   if (status !== "open") params.set("status", status);
@@ -47,9 +47,9 @@ function reportsHref(status: ReportStatus, type: ReportType | undefined, page = 
 }
 
 /**
- * Можно ли зрителю забанить автора — те же правила, что на бэкенде (AdminBansService),
- * чтобы не показывать кнопку, которая всё равно вернёт 403:
- * уже забанен — нет; ADMIN — никто; MODERATOR — только админ; себя — нельзя.
+ * Whether the viewer can ban the author. Mirrors the backend rules (AdminBansService)
+ * so we don't show a button that would return 403:
+ * already banned: no; ADMIN: nobody; MODERATOR: admin only; yourself: no.
  */
 function canBan(viewer: User, target: ModerationReport["targetUser"]) {
   if (target.bannedAt || target.id === viewer.id) return false;
@@ -74,7 +74,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
   );
 }
 
-/** Что именно обжаловано: стих, комментарий или пользователь */
+/** What was reported: a poem, a comment or a user */
 function ReportedContent({ report }: { report: ModerationReport }) {
   if (report.type === "POEM") {
     return report.poem ? (
@@ -136,7 +136,7 @@ function ReportCard({ report, viewer }: { report: ModerationReport; viewer: User
         <ReportedContent report={report} />
       </div>
 
-      {/* Автор обжалованного */}
+      {/* Author of the reported content */}
       <div className="mt-3 flex min-w-0 items-center gap-3">
         <Link href={`/authors/${target.username}`} className="focus-ring flex min-w-0 items-center gap-2.5 rounded-2xl">
           <Avatar src={target.avatarUrl} name={targetName} size="sm" />
@@ -189,11 +189,11 @@ function ReportCard({ report, viewer }: { report: ModerationReport; viewer: User
   );
 }
 
-// Жалобы: открытые / разобранные, фильтр по типу, по 20 на страницу. Фильтры — в адресе.
+// Reports: open / resolved, filter by type, 20 per page. Filters live in the URL.
 export default async function ModerationReportsPage(props: PageProps<"/moderation/reports">) {
   const [viewer, searchParams] = await Promise.all([getCurrentUser(), props.searchParams]);
-  // Проверяем и здесь: Next рендерит layout и страницу параллельно, и без этой проверки
-  // запрос жалоб ушёл бы раньше, чем layout отдаст 404 (бэкенд ответил бы 403 → ошибка в логе)
+  // Check here too: Next renders layout and page in parallel, so without this the reports
+  // request would fire before the layout returns 404 (backend would answer 403 and log an error)
   if (!viewer || !isModerator(viewer)) notFound();
 
   const status: ReportStatus = searchParams.status === "resolved" ? "resolved" : "open";

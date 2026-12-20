@@ -1,6 +1,6 @@
 export type Role = "USER" | "MODERATOR" | "ADMIN";
 
-/** Текущий пользователь — ответ `GET /auth/me`. */
+/** Current user: response of `GET /auth/me`. */
 export interface User {
   id: string
   username: string
@@ -10,12 +10,12 @@ export interface User {
   role: Role
 }
 
-/** Модератор или админ — может скрывать чужие стихи и смотреть жалобы. */
+/** Moderator or admin: can hide others' poems and see reports. */
 export function isModerator(user: Pick<User, "role"> | null | undefined) {
   return user?.role === "MODERATOR" || user?.role === "ADMIN";
 }
 
-/** Публичный профиль автора — ответ `GET /users/:username/profile` */
+/** Public author profile: response of `GET /users/:username/profile` */
 export interface AuthorProfile {
   id: string
   username: string
@@ -23,21 +23,21 @@ export interface AuthorProfile {
   bio: string | null
   avatarUrl: string | null
   createdAt: string
-  /** Аккаунт забанен: показываем заглушку без стихов (stats при этом нулевые) */
+  /** Account is banned: show a placeholder with no poems (stats are zero) */
   suspended?: boolean
   stats: {
-    /** Опубликованные стихи */
+    /** Published poems */
     poems: number
-    /** Лайки на опубликованных стихах */
+    /** Likes on published poems */
     likes: number
-    /** Подписаны на автора */
+    /** Followers of the author */
     followers: number
-    /** Автор подписан */
+    /** Authors the user follows */
     following: number
   }
 }
 
-/** Человек в списке подписчиков / подписок — ответ `GET /users/:id/followers` и `/following` */
+/** Person in a followers / following list: response of `GET /users/:id/followers` and `/following` */
 export interface FollowUser {
   id: string
   username: string

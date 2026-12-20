@@ -15,15 +15,15 @@ const roboto = Roboto({
 });
 
 export const metadata: Metadata = {
-  title: "Сайт стихов",
-  description: "Публикация и чтение стихов",
+  title: "Poem Nest",
+  description: "Write, publish and discuss original poetry.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // Пользователь и настройки оформления (тема, размер стихов) читаются параллельно
+  // User and appearance settings (theme, poem size) are read in parallel
   const [user, { theme, poemSize }] = await Promise.all([getCurrentUser(), getPreferences()]);
 
-  // data-theme и data-poem-size ставит сервер — страница сразу приходит в нужной теме, без мигания
+  // The server sets data-theme and data-poem-size so the page arrives in the right theme with no flash
   return (
     <html
       lang="ru"

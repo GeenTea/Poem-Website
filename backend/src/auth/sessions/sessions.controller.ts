@@ -13,7 +13,7 @@ export class SessionsController {
         return this.sessions.list(req.user.sub, req.user.sessionId);
     }
 
-    // Все, кроме текущей
+    // All except the current one
     @HttpCode(HttpStatus.OK)
     @Delete()
     revokeOthers(@Req() req: RequestWithUser) {

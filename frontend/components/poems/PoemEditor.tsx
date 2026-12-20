@@ -31,16 +31,16 @@ import {
 type Props =
   | {
       mode: "create";
-      /** Все теги — чипы для выбора */
+      /** All tags, as selectable chips */
       allTags: Tag[];
-      /** Имя для превью: «by …» */
+      /** Author name for the preview ("by ...") */
       authorName: string;
     }
   | {
       mode: "edit";
       allTags: Tag[];
       authorName: string;
-      /** Редактируемый стих (только свой) */
+      /** Poem being edited (own poems only) */
       poem: Poem;
     };
 
@@ -50,11 +50,11 @@ const card = "auth-card rounded-[28px] bg-[var(--glass)]";
 const label = "text-xs font-medium uppercase tracking-[0.18em] text-ink-muted";
 
 /**
- * Редактор стиха (создание и редактирование).
+ * Poem editor (create and edit).
  *
- * Новый стих автосохраняется в localStorage. Чтобы не было расхождения гидратации
- * (на сервере localStorage нет), первый рендер всегда пустой, а сохранённый черновик
- * читается уже после монтирования — и предлагается баннером «Restore / Discard».
+ * New poems autosave to localStorage. To avoid a hydration mismatch (no localStorage
+ * on the server) the first render is always empty; a saved draft is read after mount
+ * and offered via a "Restore / Discard" banner.
  */
 export function PoemEditor(props: Props) {
   const { mode, allTags, authorName } = props;
@@ -64,7 +64,7 @@ export function PoemEditor(props: Props) {
   const isHidden = poem?.status === "ARCHIVED";
   const hiddenByAuthor = poem ? poem.hiddenById === poem.author.id : false;
 
-  // Начальные значения: в режиме редактирования — из стиха, иначе пусто
+  // Initial values: from the poem when editing, empty otherwise
   const [initial] = useState(() => ({
     title: poem?.title ?? "",
     content: poem?.text ?? "",
@@ -80,26 +80,26 @@ export function PoemEditor(props: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Автосохранение (только create)
+  // Autosave (create mode only)
   const [hasEdited, setHasEdited] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [restoreOffer, setRestoreOffer] = useState<LocalDraft | null>(null);
-  const [, setTick] = useState(0); // перерисовка «autosaved 2 minutes ago»
+  const [, setTick] = useState(0); // re-render so "autosaved 2 minutes ago" stays fresh
 
   const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
-  // ---------- Восстановление черновика из localStorage (после монтирования) ----------
+  // Restore draft from localStorage (after mount)
   useEffect(() => {
     if (mode !== "create") return;
-    // setState в колбэке таймера, а не синхронно в эффекте (правило react-hooks/set-state-in-effect)
+    // setState in a timer callback, not synchronously in the effect (react-hooks/set-state-in-effect)
     const id = window.setTimeout(() => setRestoreOffer(readLocalDraft()), 0);
     return () => window.clearTimeout(id);
   }, [mode]);
 
-  // ---------- Автосохранение с задержкой ----------
+  // Debounced autosave
   useEffect(() => {
-    // Пока висит предложение восстановить — не перезаписываем старый черновик
+    // Don't overwrite the old draft while a restore offer is pending
     if (mode !== "create" || !hasEdited || restoreOffer || saving) return;
     const id = window.setTimeout(() => {
       if (!title.trim() && !content.trim()) {
@@ -113,14 +113,14 @@ export function PoemEditor(props: Props) {
     return () => window.clearTimeout(id);
   }, [mode, hasEdited, restoreOffer, saving, title, content, tagSlugs, keepDraft]);
 
-  // Раз в 30 секунд обновляем относительное время автосохранения
+  // Refresh the relative autosave time every 30s
   useEffect(() => {
     if (!savedAt) return;
     const id = window.setInterval(() => setTick((t) => t + 1), 30_000);
     return () => window.clearInterval(id);
   }, [savedAt]);
 
-  // ---------- Высота поля стиха растёт вместе с текстом ----------
+  // Textarea grows with its content
   useLayoutEffect(() => {
     const el = textRef.current;
     if (!el) return;
@@ -133,7 +133,6 @@ export function PoemEditor(props: Props) {
     return () => window.removeEventListener("resize", fit);
   }, [content, preview]);
 
-  // ---------- Состояние ----------
   const trimmedTitle = title.trim();
   const trimmedContent = content.trim();
   const valid =
@@ -149,8 +148,8 @@ export function PoemEditor(props: Props) {
     keepDraft !== initial.keepDraft ||
     tagSlugs.join(",") !== initial.tagSlugs.join(",");
 
-  // Предупреждение при уходе со страницы: в edit — есть несохранённые правки,
-  // в create — пока черновик ещё не попал в localStorage (или ждёт решения в баннере)
+  // Warn before leaving: in edit mode when there are unsaved changes,
+  // in create mode while the draft isn't in localStorage yet (or awaits a banner decision)
   const unsafeToLeave =
     !saving &&
     (mode === "edit"
@@ -183,7 +182,6 @@ export function PoemEditor(props: Props) {
 
   const selectedTags = allTags.filter((t) => tagSlugs.includes(t.slug));
 
-  // ---------- Обработчики ----------
   function edited() {
     setHasEdited(true);
     setError(null);
@@ -227,7 +225,7 @@ export function PoemEditor(props: Props) {
     try {
       let id: string;
       if (poem) {
-        // Скрытому стиху статус менять нельзя (бэкенд ответит 400) — не отправляем его
+        // A hidden poem's status can't change (backend returns 400), so don't send it
         const input: Partial<PoemInput> = {
           title: trimmedTitle,
           content: trimmedContent,
@@ -239,7 +237,7 @@ export function PoemEditor(props: Props) {
         id = (await poemsApi.create({ title: trimmedTitle, content: trimmedContent, tagSlugs, status })).id;
         clearLocalDraft();
       }
-      // saving остаётся true: кнопка заблокирована, пока идёт переход
+      // saving stays true so the button stays disabled during navigation
       router.push(`/poems/${id}`);
       router.refresh();
     } catch (err) {
@@ -248,7 +246,7 @@ export function PoemEditor(props: Props) {
     }
   }
 
-  // Ctrl/Cmd + Enter — сохранить
+  // Ctrl/Cmd + Enter saves
   function handleTextKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -256,7 +254,7 @@ export function PoemEditor(props: Props) {
     }
   }
 
-  // Enter в заголовке не отправляет форму, а переводит к тексту
+  // Enter in the title moves to the body instead of submitting
   function handleTitleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
     e.preventDefault();
@@ -264,10 +262,8 @@ export function PoemEditor(props: Props) {
     else textRef.current?.focus();
   }
 
-  // ---------- Разметка ----------
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate>
-      {/* Шапка */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h1 className="font-serif text-4xl leading-tight text-ink sm:text-5xl">
           {mode === "create" ? "New poem" : "Edit poem"}
@@ -299,7 +295,7 @@ export function PoemEditor(props: Props) {
         </p>
       )}
 
-      {/* Предложение восстановить черновик из браузера */}
+      {/* Offer to restore a draft from the browser */}
       {restoreOffer && (
         <div
           role="status"
@@ -334,7 +330,6 @@ export function PoemEditor(props: Props) {
         </div>
       )}
 
-      {/* Большая карточка: редактор или превью */}
       <section
         className={`${card} mt-6 flex min-h-[28rem] flex-col px-6 py-8 sm:px-10 sm:py-10`}
         aria-label={preview ? "Preview" : "Poem"}
@@ -352,7 +347,7 @@ export function PoemEditor(props: Props) {
             {selectedTags.length > 0 && (
               <ul className="mt-10 flex flex-wrap gap-2">
                 {selectedTags.map((tag) => (
-                  // Как TagBadge, но не ссылка — чтобы из превью нельзя было уйти и потерять текст
+                  // Like TagBadge but not a link, so the preview can't navigate away and lose text
                   <li
                     key={tag.slug}
                     className="flex h-9 min-w-[6.06rem] items-center justify-center rounded-4xl border border-leaf bg-cream px-3 text-xs text-leaf-deep"
@@ -409,7 +404,6 @@ export function PoemEditor(props: Props) {
         </p>
       </section>
 
-      {/* Теги и видимость */}
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <section className={`${card} p-6`} aria-labelledby="tags-label">
           <div className="flex items-baseline justify-between gap-3">
@@ -464,7 +458,7 @@ export function PoemEditor(props: Props) {
 
 export default PoemEditor;
 
-/** «just now» вместо «now» для свежих отметок */
+/** "just now" instead of "now" for fresh timestamps */
 function relativeOrJustNow(iso: string) {
   const rel = formatRelativeDate(iso);
   return rel === "now" ? "just now" : rel;

@@ -10,14 +10,14 @@ type Props = {
   reportId: string;
   type: ReportType;
   targetName: string;
-  /** Можно ли забанить автора: решает сервер-страница по роли зрителя и цели */
+  /** Whether the author can be banned: the server page decides from viewer and target roles */
   canBan: boolean;
 };
 
 const buttonBase =
   "focus-ring rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
-/** Кнопки решения по открытой жалобе. Каждая открывает окно подтверждения */
+/** Resolution buttons for an open report; each opens a confirmation dialog */
 export function ReportActions({ reportId, type, targetName, canBan }: Props) {
   const router = useRouter();
   const [action, setAction] = useState<ResolveAction | null>(null);
@@ -26,7 +26,7 @@ export function ReportActions({ reportId, type, targetName, canBan }: Props) {
     if (!action) return;
     await moderationApi.resolveReport(reportId, action, note || undefined);
     setAction(null);
-    router.refresh(); // серверная страница перезагрузит список — жалоба уйдёт в Resolved
+    router.refresh(); // the server page reloads the list and the report moves to Resolved
   }
 
   return (
@@ -34,7 +34,7 @@ export function ReportActions({ reportId, type, targetName, canBan }: Props) {
       <button type="button" onClick={() => setAction("DISMISS")} className={`${buttonBase} glass-pill text-ink hover:text-ink`}>
         Dismiss
       </button>
-      {/* У жалобы на пользователя нечего удалять — только бан */}
+      {/* A user report has no content to remove, only a ban */}
       {type !== "USER" && (
         <button
           type="button"

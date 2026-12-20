@@ -7,11 +7,11 @@ import { Field, FormMessage, SectionHeader, inputClass, linkButton, primaryButto
 
 type Step = "start" | "code" | "new";
 
-const RESEND_SECONDS = 60; // как пауза между письмами на бэкенде
+const RESEND_SECONDS = 60; // matches the backend's resend cooldown
 
 /**
- * Смена почты в 3 шага:
- *   1. код на текущую почту  2. ввод кода  3. новая почта (два раза — против опечаток)
+ * Email change in 3 steps:
+ *   1. code to the current email  2. enter the code  3. new email (twice, to catch typos)
  */
 export function EmailSettings({ email }: { email: string }) {
   const [currentEmail, setCurrentEmail] = useState(email);
@@ -25,7 +25,7 @@ export function EmailSettings({ email }: { email: string }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Обратный отсчёт до повторной отправки (setState в колбэке таймера — так можно)
+  // Resend countdown (setState in a timer callback is fine)
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -103,7 +103,6 @@ export function EmailSettings({ email }: { email: string }) {
         <p className="mt-1 text-ink">{currentEmail}</p>
       </div>
 
-      {/* ---------- Шаг 1 ---------- */}
       {step === "start" && (
         <div className="flex flex-wrap items-center justify-end gap-3">
           <div className="mr-auto">
@@ -115,7 +114,6 @@ export function EmailSettings({ email }: { email: string }) {
         </div>
       )}
 
-      {/* ---------- Шаг 2 ---------- */}
       {step === "code" && (
         <form
           onSubmit={(e) => {
@@ -156,7 +154,6 @@ export function EmailSettings({ email }: { email: string }) {
         </form>
       )}
 
-      {/* ---------- Шаг 3 ---------- */}
       {step === "new" && (
         <form onSubmit={submitNewEmail} className="space-y-4">
           <Field
@@ -187,7 +184,7 @@ export function EmailSettings({ email }: { email: string }) {
               autoComplete="email"
               value={confirmEmail}
               onChange={(e) => setConfirmEmail(e.target.value)}
-              // Вставку не запрещаем, но смысл «повтора» — набрать адрес ещё раз
+              // Pasting isn't blocked, but the point of repeating is to type the address again
               maxLength={254}
               className={inputClass}
             />

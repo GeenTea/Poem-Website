@@ -6,8 +6,8 @@ import { NOTIFICATIONS_CHANGED_EVENT, notificationsApi } from "@/lib/notificatio
 const POLL_INTERVAL_MS = 30_000;
 
 /**
- * Число непрочитанных уведомлений. Обновляется опросом раз в 30 секунд (только пока вкладка видна),
- * при возвращении на вкладку и по событию NOTIFICATIONS_CHANGED_EVENT (например, после «прочитать все»).
+ * Unread notification count. Polls every 30s (only while the tab is visible),
+ * on tab focus, and on NOTIFICATIONS_CHANGED_EVENT (e.g. after "mark all read").
  */
 export function useUnreadCount() {
   const [count, setCount] = useState(0);
@@ -16,7 +16,7 @@ export function useUnreadCount() {
     notificationsApi
       .unreadCount()
       .then(setCount)
-      .catch(() => {}); // нет сети / сессия истекла — просто оставляем старое число
+      .catch(() => {}); // offline or session expired: keep the old number
   }, []);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function useUnreadCount() {
   return count;
 }
 
-/** «9+» вместо больших чисел — для значков-счётчиков */
+/** "9+" instead of large numbers, for badges */
 export function formatUnread(count: number) {
   return count > 9 ? "9+" : String(count);
 }

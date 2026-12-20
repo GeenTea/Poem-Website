@@ -7,7 +7,7 @@ import { NotificationsService } from './notifications.service';
     imports: [PrismaModule],
     controllers: [NotificationsController],
     providers: [NotificationsService],
-    // Экспортируем, чтобы Likes/Comments/Follows могли создавать уведомления
+    // Exported so Likes/Comments/Follows can create notifications
     exports: [NotificationsService],
 })
 export class NotificationsModule {}

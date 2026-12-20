@@ -17,14 +17,7 @@ import { ChangeRoleDto } from './dto/change-role.dto';
 import { SearchUsersQueryDto } from './dto/search-users-query.dto';
 
 /**
- * Управление пользователями для модераторов и админа. Все маршруты начинаются с /admin/users.
- *
- * Сюда добавляются (см. docs/plans/moderation-admin-plan.md):
- *   - задача C (владелец): PATCH /admin/users/:id/role — только ADMIN
- *   - задача D (владелец): GET  /admin/users?q=&page=&limit= — MODERATOR и ADMIN
- *
- * Бан (POST/DELETE /admin/users/:id/ban) — в отдельном admin-bans.controller.ts (часть A, Claude),
- * чтобы мы не правили одни и те же файлы одновременно.
+ * User management for moderators and admins. All routes live under /admin/users; ban/unban is in admin-bans.controller.ts.
  */
 @Controller('admin/users')
 @UseGuards(AuthGuard, RolesGuard)
@@ -47,7 +40,7 @@ export class AdminUsersController {
     @Query() query: SearchUsersQueryDto,
     @Req() req: RequestWithUser,
   ) {
-    // Роль нужна сервису: поиск по email — только для ADMIN
+    // The service needs the role: searching by email is allowed for ADMIN only
     const role = await this.adminUsers.getRequesterRole(req.user.sub);
     return this.adminUsers.searchUsers(query, role);
   }

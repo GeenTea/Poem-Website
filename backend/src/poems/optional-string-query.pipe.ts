@@ -2,9 +2,9 @@ import { BadRequestException, PipeTransform } from '@nestjs/common';
 import type { ArgumentMetadata } from '@nestjs/common';
 
 /**
- * Необязательный строковый query-параметр. `?q=a&q=b` Express отдаёт массивом —
- * без проверки он доходил до Prisma и давал 500; теперь это 400.
- * Пайп (а не DTO) — чтобы незнакомые параметры по-прежнему просто игнорировались.
+ * Optional string query param. Express turns `?q=a&q=b` into an array, which used to
+ * reach Prisma and cause a 500; now it's a 400.
+ * A pipe rather than a DTO so unknown params are still just ignored.
  */
 export class OptionalStringQueryPipe implements PipeTransform<
   unknown,

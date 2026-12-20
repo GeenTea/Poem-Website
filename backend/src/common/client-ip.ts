@@ -2,15 +2,15 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Request } from 'express';
 
-// Браузер ходит не к нам, а к серверу Next (Vercel), поэтому req.ip — это адрес Vercel.
-// Настоящий IP клиента сервер Next присылает в заголовке X-Client-IP, а X-Proxy-Secret
-// доказывает, что заголовок выставил именно он. Без PROXY_SECRET заголовку не верим:
-// иначе любой мог бы обойти лимиты запросов, подставляя случайный IP.
+// The browser talks to the Next server (Vercel), not to us, so req.ip is Vercel's address.
+// Next sends the real client IP in X-Client-IP, and X-Proxy-Secret proves the header was set
+// by Next. Without PROXY_SECRET we don't trust the header,
+// otherwise anyone could bypass rate limits by sending random IPs.
 
 const firstHeader = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
-// sha256 от обеих строк — буферы всегда одной длины, timingSafeEqual не выдаёт длину секрета
+// sha256 of both strings gives equal-length buffers, so timingSafeEqual doesn't leak the secret's length
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
 function hasValidProxySecret(req: Request): boolean {
@@ -23,7 +23,7 @@ function hasValidProxySecret(req: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** IP клиента из X-Client-IP — только если запрос пришёл от нашего сервера Next. Иначе null */
+/** Client IP from X-Client-IP, only if the request came from our Next server. Otherwise null */
 export function getTrustedClientIp(req: Request): string | null {
   if (!hasValidProxySecret(req)) return null;
 
@@ -31,7 +31,7 @@ export function getTrustedClientIp(req: Request): string | null {
   return ip && isIP(ip) ? ip : null;
 }
 
-/** Ключ для rate limiting: доверенный X-Client-IP или адрес, с которого пришёл запрос */
+/** Rate limiting key: the trusted X-Client-IP or the address the request came from */
 export function getRateLimitIp(req: Request): string {
   return (
     getTrustedClientIp(req) ?? req.ip ?? req.socket?.remoteAddress ?? 'unknown'

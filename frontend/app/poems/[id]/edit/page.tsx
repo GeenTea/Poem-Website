@@ -6,7 +6,7 @@ import { PoemEditor } from "@/components/poems/PoemEditor";
 
 export const metadata = { title: "Edit poem" };
 
-// В этой версии Next params — Promise, поэтому его нужно дождаться (await)
+// In this Next version params is a Promise, so it has to be awaited
 export default async function EditPoemPage(props: PageProps<"/poems/[id]/edit">) {
   const { id } = await props.params;
 
@@ -21,7 +21,7 @@ export default async function EditPoemPage(props: PageProps<"/poems/[id]/edit">)
     throw error;
   }
 
-  // Редактирует только автор; остальным делаем вид, что страницы нет
+  // Only the author can edit; everyone else sees a 404
   if (poem.author.id !== user.id) notFound();
 
   const allTags = await getAllTags();

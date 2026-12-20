@@ -10,13 +10,12 @@ const prisma = new PrismaClient({ adapter });
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-// ---------- Данные ----------
 
 const users = [
   { username: 'mira', email: 'mira@test.dev', displayName: 'Мира Вале', bio: 'Пишу о доме и тех, кто в нём был.' },
   { username: 'eli', email: 'eli@test.dev', displayName: 'Эли Браун', bio: 'Дороги, радио, ночные заправки.' },
   { username: 'hana', email: 'hana@test.dev', displayName: 'Хана Соррель', bio: 'Хайку по утрам.' },
-  // displayName нет — проверяем, что на карточке покажется username
+  // no displayName, to check that the card falls back to username
   { username: 'tomas', email: 'tomas@test.dev', displayName: null, bio: null },
 ];
 
@@ -117,7 +116,7 @@ const poems: SeedPoem[] = [
 С тех пор я всегда
 смотрю в окна встречных.`,
   },
-  // Проверка обрезки: длинный заголовок, длинный текст и много тегов (первые 7 — всех уже слишком много)
+  // Truncation check: very long title, long text and many tags (only the first 7 are shown)
   {
     title: 'Очень длинное название стихотворения, которое не должно ломать карточку',
     author: 'mira',
@@ -126,7 +125,7 @@ const poems: SeedPoem[] = [
     daysAgo: 2,
     content: Array.from({ length: 30 }, (_, i) => `Строка ${i + 1}: проверяем, что текст обрезается`).join('\n'),
   },
-  // Черновик — НЕ должен появиться в ленте
+  // Draft, must NOT show up in the feed
   {
     title: 'Черновик (не должен быть виден)',
     author: 'mira',
@@ -145,7 +144,6 @@ const commentPool = [
   'Это про меня.',
 ];
 
-// ---------- Заполнение ----------
 
 async function seedTags() {
   for (const tag of tags) {
@@ -211,13 +209,13 @@ async function main() {
 
     const others = seedUsersList.filter((u) => u.id !== author.id);
 
-    // Лайки: каждый другой пользователь лайкает с вероятностью ~60%
+    // Likes: every other user likes with ~60% probability
     const likers = others.filter(() => Math.random() < 0.6);
     await prisma.like.createMany({
       data: likers.map((u) => ({ poemId: poem.id, userId: u.id })),
     });
 
-    // Комментарии: 0–3 штуки
+    // Comments: 0-3 per poem
     const commentCount = randomInt(0, 4);
     for (let i = 0; i < commentCount; i++) {
       await prisma.comment.create({

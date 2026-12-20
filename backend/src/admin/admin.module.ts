@@ -10,7 +10,7 @@ import { AdminBansService } from './admin-bans.service';
     imports: [PrismaModule, ModerationModule],
     controllers: [AdminUsersController, AdminBansController],
     providers: [AdminUsersService, AdminBansService],
-    // AdminBansService нужен разбору жалоб (часть B): бан по жалобе
+    // AdminBansService is used by report resolution to ban from a report
     exports: [AdminBansService],
 })
 export class AdminModule {}

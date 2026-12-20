@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// /moderation → первая вкладка
+// /moderation redirects to the first tab
 export default function ModerationPage() {
   redirect("/moderation/reports");
 }

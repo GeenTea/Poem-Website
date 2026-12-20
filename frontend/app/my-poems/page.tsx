@@ -13,7 +13,7 @@ const card = "auth-card rounded-[24px] bg-[var(--glass)]";
 const primaryPill =
   "focus-ring inline-flex items-center rounded-full bg-berry px-5 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90";
 
-// Вкладки: ключ в адресе (?status=...) → подпись и фильтр
+// Tabs: URL key (?status=...) -> label and filter
 const TABS = [
   { key: "all", label: "All", filter: () => true },
   { key: "published", label: "Published", filter: (p: Poem) => p.status === "PUBLISHED" },
@@ -31,11 +31,11 @@ const EMPTY_TEXT: Record<TabKey, string> = {
 };
 
 export default async function MyPoemsPage(props: PageProps<"/my-poems">) {
-  // Гостя — на вход, а после входа вернём сюда
+  // Guests go to login, then come back here
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=" + encodeURIComponent("/my-poems"));
 
-  // searchParams — Promise; неизвестное значение превращаем в «all»
+  // searchParams is a Promise; unknown values fall back to "all"
   const { status } = await props.searchParams;
   const active = TABS.find((t) => t.key === status) ?? TABS[0];
 
@@ -117,7 +117,7 @@ function PageHeader() {
   );
 }
 
-/** Одна строка списка: заголовок, статус, дата, счётчики и меню «⋯» */
+/** One list row: title, status, date, counters and the "..." menu */
 function MyPoemRow({ poem, viewer }: { poem: Poem; viewer: PoemActionsViewer }) {
   return (
     <article className={`${card} flex items-start gap-3 px-5 py-4 sm:px-6`}>
@@ -163,7 +163,7 @@ function StatusBadge({ poem }: { poem: Poem }) {
   if (poem.status === "DRAFT") {
     return <span className={`${base} bg-[var(--glass-hover)] text-ink-muted`}>Draft</span>;
   }
-  // Скрыт: сам автор или модератор
+  // Hidden: by the author or a moderator
   const byModerator = poem.hiddenById !== poem.author.id;
   return (
     <span className={`${base} bg-berry/10 text-berry`}>

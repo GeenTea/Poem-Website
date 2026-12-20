@@ -9,7 +9,7 @@ import { GetModerationLogQueryDto } from './dto/get-moderation-log-query.dto';
 export class ModerationLogController {
     constructor(private readonly moderationLog: ModerationLogService) {}
 
-    // Журнал модерации — только админ. ?page=&limit= → { items, total, page, limit }, новые сверху
+    // Moderation log, admin only. ?page=&limit= returns { items, total, page, limit }, newest first
     @Get('log')
     @UseGuards(AuthGuard, RolesGuard)
     @Roles('ADMIN')

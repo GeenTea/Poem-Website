@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 
-// Секрет JWT_SECRET подписывает access-токены и служит ключом HMAC для кодов из писем
-// (common/codes.ts). Читаем его только при вызове, а не при импорте модуля: так порядок
-// импортов не важен — к этому моменту main.ts уже загрузил .env (import 'dotenv/config').
+// JWT_SECRET signs access tokens and is the HMAC key for emailed codes (common/codes.ts).
+// It's read on call, not on module import, so import order doesn't matter:
+// by then main.ts has already loaded .env (import 'dotenv/config').
 
 export const JWT_ALGORITHM = 'HS256';
 const MIN_SECRET_LENGTH = 32;
@@ -10,8 +10,8 @@ const MIN_SECRET_LENGTH = 32;
 let checked = false;
 
 /**
- * Возвращает JWT_SECRET. Нет секрета — ошибка (сервер не стартует).
- * Короче 32 символов — ошибка в production и предупреждение при разработке.
+ * Returns JWT_SECRET. Missing secret is an error (the server won't start).
+ * Shorter than 32 chars is an error in production and a warning in development.
  */
 export function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;

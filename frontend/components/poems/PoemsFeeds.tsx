@@ -7,7 +7,7 @@ interface PoemFeedProps {
   poems: Poem[];
   title?: string;
   emptyMessage?: string;
-  /** Текущий пользователь (null — гость); передаётся в карточки для меню «⋯» */
+  /** Current user (null for guests); passed to cards for the "⋯" menu */
   viewer?: PoemActionsViewer | null;
 }
 

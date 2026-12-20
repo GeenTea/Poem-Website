@@ -4,27 +4,27 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { REPORT_MAX_LENGTH, reportErrorMessage } from "@/lib/reports-api";
 
 type Props = {
-  /** Заголовок окна: "Report this note", "Report this poem" */
+  /** Dialog title: "Report this note", "Report this poem" */
   title: string;
-  /** Текст, на который жалуются (комментарий или начало стиха) — чтобы было понятно, о чём речь */
+  /** Reported text (a comment or the start of a poem), for context */
   quote: string;
-  /** Имя автора */
+  /** Author name */
   authorName: string;
-  /** Отправка жалобы. Если бросит ошибку — покажем её внутри окна */
+  /** Submit the report. If it throws, the error shows inside the dialog */
   onSubmit: (reason: string) => Promise<void>;
-  /** Окно закрылось (Отмена, Escape, клик по фону) */
+  /** Dialog closed (Cancel, Escape, backdrop click) */
   onClose: () => void;
 };
 
 /**
- * Модальное окно жалобы (на комментарий или стих — что именно, решает родитель).
+ * Report modal (for a comment or a poem; the parent decides which).
  *
- * Построено на встроенном <dialog>: showModal() сам кладёт окно поверх всей страницы,
- * закрывает его по Escape и не пускает фокус клавиатуры за пределы окна.
- * Затемнение и размытие фона — псевдоэлемент ::backdrop (стили в globals.css, класс .modal).
+ * Built on native <dialog>: showModal() layers it over the page, closes on Escape
+ * and traps keyboard focus.
+ * The backdrop dim/blur is the ::backdrop pseudo-element (globals.css, .modal class).
  *
- * Родитель рендерит компонент только пока окно открыто ({open && <ReportDialog/>}),
- * поэтому при каждом открытии поле и ошибка начинаются с чистого листа.
+ * The parent renders it only while open ({open && <ReportDialog/>}),
+ * so the field and error start fresh each time.
  */
 export function ReportDialog({ title, quote, authorName, onSubmit, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -32,7 +32,7 @@ export function ReportDialog({ title, quote, authorName, onSubmit, onClose }: Pr
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Открываем окно сразу после появления компонента
+  // Open as soon as the component mounts
   useEffect(() => {
     dialogRef.current?.showModal();
   }, []);
@@ -40,7 +40,7 @@ export function ReportDialog({ title, quote, authorName, onSubmit, onClose }: Pr
   const trimmed = reason.trim();
   const disabled = pending || !trimmed;
 
-  // Все способы закрыть окно идут через dialog.close() → событие "close" → onClose
+  // Every way of closing goes through dialog.close() -> "close" event -> onClose
   function close() {
     if (!pending) dialogRef.current?.close();
   }
@@ -51,14 +51,14 @@ export function ReportDialog({ title, quote, authorName, onSubmit, onClose }: Pr
     setPending(true);
     setError(null);
     try {
-      await onSubmit(trimmed); // при успехе родитель сам закроет окно
+      await onSubmit(trimmed); // the parent closes the dialog on success
     } catch (err) {
       setError(reportErrorMessage(err));
       setPending(false);
     }
   }
 
-  // Ctrl/Cmd + Enter — отправить, как в форме комментария
+  // Ctrl/Cmd + Enter submits, like the comment form
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -71,9 +71,9 @@ export function ReportDialog({ title, quote, authorName, onSubmit, onClose }: Pr
       ref={dialogRef}
       aria-labelledby="report-title"
       onClose={onClose}
-      // Escape вызывает "cancel" — пока жалоба отправляется, закрывать не даём
+      // Escape fires "cancel"; don't allow closing while submitting
       onCancel={(e) => pending && e.preventDefault()}
-      // Клик по затемнённому фону: target — сам <dialog>, а не его содержимое
+      // Backdrop click: target is the <dialog> itself, not its content
       onClick={(e) => e.target === e.currentTarget && close()}
       className="modal m-auto w-[calc(100%-2rem)] max-w-md rounded-[24px] bg-transparent p-0 text-ink"
     >
@@ -85,7 +85,7 @@ export function ReportDialog({ title, quote, authorName, onSubmit, onClose }: Pr
           Tell the moderators what&apos;s wrong. The author won&apos;t see who reported it.
         </p>
 
-        {/* Цитата — чтобы было видно, на что именно жалоба */}
+        {/* Quote, so it's clear what is being reported */}
         <blockquote className="mt-4 rounded-2xl border-l-2 border-berry/50 bg-surface-soft px-4 py-3">
           <p className="line-clamp-3 font-serif italic leading-relaxed text-ink">{quote}</p>
           <footer className="mt-1 text-xs text-ink-muted">— {authorName}</footer>

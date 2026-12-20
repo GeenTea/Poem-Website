@@ -1,8 +1,8 @@
-// Клиентский API своего профиля (браузер). Токен добавляет прокси app/api/[...path].
+// Client API for the user's own profile (browser). The token is added by the app/api/[...path] proxy.
 
-export const DISPLAY_NAME_MAX_LENGTH = 40; // как @MaxLength в UpdateProfileDto
+export const DISPLAY_NAME_MAX_LENGTH = 40; // same as @MaxLength in UpdateProfileDto
 export const BIO_MAX_LENGTH = 300;
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 МБ, как на бэкенде
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB, same as the backend
 export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export interface MyProfile {
@@ -25,7 +25,7 @@ async function parse(res: Response): Promise<MyProfile> {
 }
 
 export const profileApi = {
-  /** PATCH /users/me — имя и bio. Пустой bio очищает его */
+  /** PATCH /users/me - name and bio. An empty bio clears it */
   update: (data: { displayName?: string; bio?: string }) =>
     fetch("/api/users/me", {
       method: "PATCH",
@@ -34,9 +34,9 @@ export const profileApi = {
     }).then(parse),
 
   /**
-   * POST /users/me/avatar — multipart/form-data с полем "avatar".
-   * Content-Type НЕ ставим вручную: браузер сам добавит его вместе с boundary
-   * (разделителем частей формы), без него сервер не разберёт файл.
+   * POST /users/me/avatar - multipart/form-data with an "avatar" field.
+   * Don't set Content-Type manually: the browser adds it together with the boundary,
+   * and the server can't parse the file without it.
    */
   uploadAvatar: (file: File) => {
     const form = new FormData();

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 export const metadata = { title: "Reset password" };
 
 export default async function ForgotPasswordPage() {
-  // Уже вошёл — сброс пароля через почту не нужен (пароль меняется в настройках)
+  // Already signed in: no email reset needed (password is changed in settings)
   if (await getCurrentUser()) redirect("/");
 
   return (

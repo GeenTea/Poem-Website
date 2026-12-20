@@ -13,7 +13,7 @@ import type { JwtPayload } from '../types/request-with-user';
 import { ACCOUNT_SUSPENDED } from '../account-suspended';
 import { JWT_ALGORITHM } from 'src/common/jwt-secret';
 
-// lastUsedAt обновляем не чаще раза в 5 минут — иначе каждый запрос писал бы в базу
+// Update lastUsedAt at most once per 5 minutes, otherwise every request would write to the DB
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 
 @Injectable()
@@ -36,7 +36,7 @@ export class AuthGuard implements CanActivate {
 
     let payload: JwtPayload;
     try {
-      // Алгоритм фиксируем явно (как и в AuthModule): только HS256
+      // Pin the algorithm explicitly (as in AuthModule): HS256 only
       payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
         algorithms: [JWT_ALGORITHM],
       });
@@ -44,8 +44,8 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    // Подписи мало: токен живёт час, а сессию могли закрыть раньше (выход, «выйти на других
-    // устройствах», смена пароля). Поэтому проверяем саму сессию в базе.
+    // The signature isn't enough: the token lives an hour, but the session may have been closed earlier
+    // (logout, "log out other devices", password change), so we check the session in the DB.
     const session = payload.sessionId
       ? await this.prisma.session.findUnique({
           where: { id: payload.sessionId },
@@ -69,14 +69,14 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    // При бане все сессии отзываются, так что сюда забаненный обычно не доходит.
-    // Проверка — на всякий случай (защита в глубину).
+    // A ban revokes all sessions, so a banned user normally never gets this far.
+    // The check is defense in depth.
     if (session.user.bannedAt) {
       throw new ForbiddenException(ACCOUNT_SUSPENDED);
     }
 
     if (now - session.lastUsedAt.getTime() > TOUCH_INTERVAL_MS) {
-      // Не ждём ответа базы — запрос пользователя не должен из-за этого тормозить
+      // Don't wait for the DB: it shouldn't slow down the user's request
       this.prisma.session
         .update({
           where: { id: payload.sessionId },

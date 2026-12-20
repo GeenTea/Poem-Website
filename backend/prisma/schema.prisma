@@ -37,8 +37,8 @@ model User {
 
   role Role @default(USER)
 
-  // Бан: заполнено → не может войти, его стихи и комментарии скрыты фильтром в запросах.
-  // bannedById — кто забанил; SetNull: удалили модератора — бан остаётся
+  // Ban: when set, the user can't log in and their poems/comments are filtered out of queries.
+  // bannedById is the moderator who banned; SetNull keeps the ban if that moderator is deleted
   bannedAt   DateTime?
   bannedById String?
   bannedBy   User?     @relation("UserBannedBy", fields: [bannedById], references: [id], onDelete: SetNull)
@@ -67,7 +67,7 @@ model User {
   reportsMade         Report[]       @relation("ReportReporter")
   reportsReceived     Report[]       @relation("ReportTarget")
 
-  // Стихи, которые этот пользователь скрыл (автор или модератор)
+  // Poems this user hid (as author or moderator)
   hiddenPoems Poem[] @relation("PoemHiddenBy")
 }
 
@@ -83,7 +83,7 @@ model Poem {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  // Скрытый стих = status ARCHIVED + кто скрыл. SetNull: удалили пользователя — стих остаётся
+  // A hidden poem is status ARCHIVED plus who hid it. SetNull keeps the poem if that user is deleted
   hiddenById String?
   hiddenBy   User?     @relation("PoemHiddenBy", fields: [hiddenById], references: [id], onDelete: SetNull)
   hiddenAt   DateTime?
@@ -110,13 +110,13 @@ model Session {
   createdAt DateTime  @default(now())
   revokedAt DateTime?
 
-  // Устройство, с которого вошли (для списка «Активные сеансы»)
+  // Device the session was created from (for the "Active sessions" list)
   userAgent  String?
   ip         String?
   lastUsedAt DateTime @default(now())
 
   @@index([userId])
-  @@index([refreshTokenHash]) // поиск сессии по refresh-токену при обновлении
+  @@index([refreshTokenHash]) // look up a session by refresh token on refresh
 }
 
 model Comment {
@@ -254,20 +254,20 @@ model Report {
   reporterId String
   reporter   User   @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
-  // На кого жалоба: автор комментария/стиха (или сам пользователь для type = USER)
+  // Report target: author of the comment/poem (or the user itself for type = USER)
   targetUserId String
   targetUser   User   @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
 
   poemId String?
   poem   Poem?   @relation(fields: [poemId], references: [id], onDelete: Cascade)
 
-  // SetNull (не Cascade): модератор удалил комментарий по жалобе — жалоба с решением остаётся в истории
+  // SetNull (not Cascade): if a moderator deletes the reported comment, the report and its resolution stay in history
   commentId String?
   comment   Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
-  // Разбор жалобы: пусто — открытая; заполнено — кто, когда и чем закончилось
+  // Resolution: empty while open; once set, who handled it, when, and the outcome
   resolvedAt   DateTime?
   resolvedById String?
   resolvedBy   User?             @relation("ReportResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
@@ -283,9 +283,9 @@ model Report {
 }
 
 enum ReportResolution {
-  DISMISSED // жалоба необоснованна
-  CONTENT_REMOVED // стих скрыт / комментарий удалён
-  USER_BANNED // автор забанен
+  DISMISSED // report was unfounded
+  CONTENT_REMOVED // poem hidden / comment deleted
+  USER_BANNED // author banned
 }
 
 enum ModerationAction {
@@ -296,12 +296,12 @@ enum ModerationAction {
   REMOVE_CONTENT
 }
 
-// Журнал модерации: кто, что, над кем и почему. Только добавление — записи не меняются
+// Moderation log: who did what to whom and why. Append-only, rows are never updated
 model ModerationLog {
   id     String           @id @default(cuid())
   action ModerationAction
 
-  // Cascade: удалили модератора — его записи уходят вместе с ним (как и всё остальное при удалении аккаунта)
+  // Cascade: deleting a moderator removes their entries too (same as everything else on account deletion)
   actorId String
   actor   User   @relation("ModerationActor", fields: [actorId], references: [id], onDelete: Cascade)
 
@@ -311,7 +311,7 @@ model ModerationLog {
   reportId String?
   report   Report? @relation(fields: [reportId], references: [id], onDelete: SetNull)
 
-  // Свободный текст: причина бана, «USER → MODERATOR», заметка к жалобе
+  // Free text: ban reason, "USER -> MODERATOR", note on a report
   details String?
 
   createdAt DateTime @default(now())
@@ -320,37 +320,37 @@ model ModerationLog {
   @@index([targetUserId])
 }
 
-// Восстановление пароля: код из письма (хранится хэш), затем одноразовый resetToken
+// Password reset: emailed code (stored hashed), then a one-time resetToken
 model PasswordReset {
   id     String @id @default(cuid())
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   codeHash String
-  attempts Int    @default(0) // неверные попытки ввода кода
+  attempts Int    @default(0) // wrong code attempts
 
-  // Выдаётся после верного кода — разрешает один раз сменить пароль
+  // Issued after a correct code; allows exactly one password change
   resetTokenHash String? @unique
 
   expiresAt DateTime
-  usedAt    DateTime? // пароль по этой заявке уже сменён — заявка закрыта
+  usedAt    DateTime? // password already changed via this request, so it is closed
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
 }
 
-// Смена почты: код на текущую почту (хранится хэш), затем одноразовый токен на смену адреса
+// Email change: code sent to the current address (stored hashed), then a one-time token to change it
 model EmailChangeRequest {
   id     String @id @default(cuid())
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   codeHash String
-  attempts Int    @default(0) // неверные попытки ввода кода
+  attempts Int    @default(0) // wrong code attempts
 
-  tokenHash String?   @unique // выдаётся после верного кода
+  tokenHash String?   @unique // issued after a correct code
   expiresAt DateTime
-  usedAt    DateTime? // почта по этой заявке уже сменена
+  usedAt    DateTime? // email already changed via this request
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])

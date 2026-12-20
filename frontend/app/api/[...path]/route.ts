@@ -3,48 +3,46 @@ import type { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { backendHeaders } from "../auth/client-headers";
 
-// Прокси к NestJS: /api/<path> → ${API_URL}/<path>.
-// Браузер не видит httpOnly-cookie accessToken, а сервер видит —
-// поэтому здесь токен превращается в заголовок Authorization.
+// Proxy to NestJS: /api/<path> -> ${API_URL}/<path>.
+// The browser can't see the httpOnly accessToken cookie but the server can,
+// so the token becomes an Authorization header here.
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /**
- * Allowlist: какие пути бэкенда браузер может вызвать через прокси и какими методами.
- * Составлен по реальным запросам фронтенда (lib/*-api.ts, components/**). Всё остальное — 404,
- * чтобы случайно оставленные или новые служебные маршруты бэкенда не торчали наружу.
- * Добавили новый запрос из браузера — допишите его сюда.
- * (Server Components ходят на бэкенд напрямую, через API_URL, — им allowlist не нужен.)
+ * Allowlist of backend paths and methods the browser may call through the proxy.
+ * Anything else is 404 so stray or new internal backend routes aren't exposed.
+ * Added a new browser request? Add it here too.
+ * (Server Components call the backend directly via API_URL, so they skip this.)
  */
 const ROUTES: Array<{ pattern: RegExp; methods: Method[] }> = [
-  // Стихи, лайки, комментарии и ответы: /poems/:id, /poems/:id/likes, /poems/:id/comments/...
+  // Poems, likes, comments and replies
   { pattern: /^poems(\/[^/]+)*$/, methods: ["GET", "POST", "PATCH", "DELETE"] },
-  // Свой профиль и настройки: /users/me, /users/me/avatar, /users/me/password, /users/me/email/code …
-  // (DELETE /users/me — только через app/api/account/delete, который ещё и стирает cookie)
+  // Own profile and settings (DELETE /users/me goes through app/api/account/delete, which also clears cookies)
   { pattern: /^users\/me(\/[^/]+)*$/, methods: ["GET", "POST", "PATCH"] },
-  // Подписка на автора
+  // Follow an author
   { pattern: /^users\/[^/]+\/follow$/, methods: ["POST", "DELETE"] },
-  // Уведомления: список, /unread-count, /:id/read, /read-all
+  // Notifications
   { pattern: /^notifications(\/[^/]+)*$/, methods: ["GET", "PATCH"] },
-  // Жалобы: создать и (модератор) закрыть
+  // Reports: create and (moderator) close
   { pattern: /^reports$/, methods: ["POST"] },
   { pattern: /^reports\/[^/]+\/resolve$/, methods: ["POST"] },
-  // Модерация пользователей: бан/разбан и роль
+  // User moderation: ban/unban and role
   { pattern: /^admin\/users\/[^/]+\/ban$/, methods: ["POST", "DELETE"] },
   { pattern: /^admin\/users\/[^/]+\/role$/, methods: ["PATCH"] },
-  // «Активные сеансы»: список, выйти везде кроме этого, выйти на одном устройстве
+  // Active sessions: list, sign out everywhere else, sign out one device
   { pattern: /^auth\/sessions(\/[^/]+)?$/, methods: ["GET", "DELETE"] },
-  // Восстановление пароля, шаги 1–2 (шаг 3 — app/api/auth/password/reset)
+  // Password recovery steps 1-2 (step 3 is app/api/auth/password/reset)
   { pattern: /^auth\/password\/(forgot|verify)$/, methods: ["POST"] },
-  // Загруженные аватары
+  // Uploaded avatars
   { pattern: /^uploads\/avatars\/[^/]+$/, methods: ["GET"] },
 ];
 
 /**
- * Сегменты пути уже раскодированы Next ("%2E%2E" → ".."). Такие сегменты отбрасываем:
- * иначе fetch нормализовал бы "users/me/../find-all-users" в "/users/find-all-users"
- * и обошёл allowlist.
+ * Path segments arrive already decoded by Next ("%2E%2E" -> ".."). Drop them:
+ * otherwise fetch would normalize "users/me/../find-all-users" to "/users/find-all-users"
+ * and bypass the allowlist.
  */
 function isSafeSegment(segment: string) {
   return (
@@ -55,7 +53,7 @@ function isSafeSegment(segment: string) {
   );
 }
 
-/** 404 — путь не из allowlist, 405 — путь есть, но метод не тот, null — можно */
+/** 404: path not in the allowlist, 405: path exists but wrong method, null: allowed */
 function checkAccess(path: string[], method: string): 404 | 405 | null {
   if (!path.every(isSafeSegment)) return 404;
   const joined = path.join("/");
@@ -79,12 +77,12 @@ async function proxy(request: NextRequest, ctx: RouteContext<"/api/[...path]">) 
   const { search } = new URL(request.url);
   const target = `${API_URL}/${path.map(encodeURIComponent).join("/")}${search}`;
 
-  // IP клиента и общий секрет — по контракту с бэкендом (rate limiting)
+  // Client IP and shared secret, per the rate-limiting contract with the backend
   const headers = new Headers(backendHeaders(request.headers));
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("Content-Type", contentType);
 
-  // Аватары публичные — токен им не нужен
+  // Avatars are public, no token needed
   const token = isUpload ? undefined : (await cookies()).get("accessToken")?.value;
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
@@ -94,13 +92,13 @@ async function proxy(request: NextRequest, ctx: RouteContext<"/api/[...path]">) 
     const res = await fetch(target, {
       method: request.method,
       headers,
-      // arrayBuffer, а не text(): иначе двоичные файлы (аватары) испортятся при пересылке
+      // arrayBuffer instead of text(), otherwise binary files (avatars) get corrupted
       body: hasBody ? await request.arrayBuffer() : undefined,
       cache: "no-store",
     });
 
-    // Стихи, лайки, комментарии изменились → сбрасываем кэш ленты (тег "poems" в lib/poem-api.ts),
-    // иначе лента показывала бы старые данные до минуты.
+    // Poems, likes or comments changed: drop the feed cache ("poems" tag in lib/poem-api.ts)
+    // so the feed doesn't serve stale data for up to a minute.
     if (hasBody && res.ok && path[0] === "poems") {
       revalidateTag("poems", { expire: 0 });
     }
@@ -109,10 +107,10 @@ async function proxy(request: NextRequest, ctx: RouteContext<"/api/[...path]">) 
       status: res.status,
       headers: {
         "Content-Type": res.headers.get("content-type") ?? "application/json",
-        // Ответы API персональные — браузер и CDN не должны их кэшировать.
-        // Аватары одинаковы для всех, а имя файла меняется при каждой загрузке — их можно кэшировать.
+        // API responses are per-user: keep them out of browser and CDN caches.
+        // Avatars are the same for everyone and get a new filename on every upload, so they can be cached.
         "Cache-Control": isUpload && res.ok ? "public, max-age=3600" : "no-store",
-        // Браузер не должен «угадывать» тип: JSON или картинка не исполнятся как HTML/JS
+        // Stop the browser from sniffing types: JSON or images must never run as HTML/JS
         "X-Content-Type-Options": "nosniff",
       },
     });

@@ -8,7 +8,7 @@ import type { ModerationAction, ModerationLogItem, UserPreview } from "@/types/m
 
 export const metadata = { title: "Log · Moderation" };
 
-// Глагол для строки «@actor banned @target»
+// Verb for the "@actor banned @target" line
 const ACTION_VERB: Record<ModerationAction, string> = {
   BAN_USER: "banned",
   UNBAN_USER: "unbanned",
@@ -31,7 +31,7 @@ function UserLink({ user }: { user: UserPreview }) {
 
 function LogEntry({ entry }: { entry: ModerationLogItem }) {
   return (
-    // Светлая карточка строки внутри песочной карточки раздела (тот же стиль у Users и Reports)
+    // Light row card inside the sand section card (same style as Users and Reports)
     <li className="min-w-0 rounded-2xl bg-surface-strong px-4 py-3.5 sm:px-6 sm:py-4">
       <p className="break-words text-sm leading-relaxed text-ink-muted">
         <UserLink user={entry.actor} /> {ACTION_VERB[entry.action]}{" "}
@@ -53,7 +53,7 @@ function LogEntry({ entry }: { entry: ModerationLogItem }) {
   );
 }
 
-// Журнал модерации: кто, что, над кем и почему. Только админ (модератору — 404, как будто вкладки нет)
+// Moderation log: who did what to whom and why. Admin only (moderators get a 404 as if the tab didn't exist)
 export default async function ModerationLogPage(props: PageProps<"/moderation/log">) {
   const [viewer, searchParams] = await Promise.all([getCurrentUser(), props.searchParams]);
   if (viewer?.role !== "ADMIN") notFound();

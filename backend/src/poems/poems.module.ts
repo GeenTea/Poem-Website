@@ -7,7 +7,7 @@ import { ModerationModule } from 'src/moderation/moderation.module';
 @Module({
   controllers: [PoemsController],
   providers: [PoemsService],
-  // ModerationModule — журнал: скрытие/удаление чужого стиха модератором записывается туда
+  // ModerationModule is the log: a moderator hiding/deleting someone's poem is recorded there
   imports: [PrismaModule, ModerationModule],
 })
 export class PoemsModule {}

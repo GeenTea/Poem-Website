@@ -1,21 +1,21 @@
-// Клиентский API модерации (браузер). Токен добавляет прокси app/api/[...path].
+// Client API for moderation (browser). The token is added by the app/api/[...path] proxy.
 import type { ResolveAction } from "@/types/moderation";
 
 export const NOTE_MAX_LENGTH = 500;
-/** Причина бана: обязательна, 1–500 символов (BanUserDto на бэкенде) */
+/** Ban reason: required, 1-500 chars (BanUserDto on the backend) */
 export const BAN_REASON_MAX_LENGTH = 500;
 
 export class ModerationRequestError extends Error {
   constructor(
     public status: number,
-    /** Текст ошибки от бэкенда (message у NestJS) — если есть */
+    /** Error text from the backend (NestJS message), if any */
     public serverMessage?: string,
   ) {
     super(`Moderation request failed with status ${status}`);
   }
 }
 
-/** Неуспешный ответ → ModerationRequestError с текстом бэкенда, если он есть */
+/** Failed response -> ModerationRequestError with the backend's text, if there is one */
 async function throwIfFailed(res: Response) {
   if (res.ok) return;
   const body = (await res.json().catch(() => null)) as { message?: unknown } | null;
@@ -51,7 +51,7 @@ export const moderationApi = {
   },
 };
 
-/** Понятный текст ошибки для окон разбора жалоб */
+/** User-friendly error text for the report review dialogs */
 export function moderationErrorMessage(error: unknown) {
   if (error instanceof ModerationRequestError) {
     if (error.status === 400) return "This action isn't available for this report.";
@@ -67,7 +67,7 @@ export function moderationErrorMessage(error: unknown) {
   return "Something went wrong. Please try again.";
 }
 
-/** Понятный текст ошибки для окон бана / разбана (коды — AdminBansService) */
+/** User-friendly error text for the ban / unban dialogs (codes come from AdminBansService) */
 export function banErrorMessage(error: unknown, action: "ban" | "unban") {
   if (error instanceof ModerationRequestError) {
     if (error.status === 400) {

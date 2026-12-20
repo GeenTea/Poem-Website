@@ -1,4 +1,4 @@
-// Общий список тегов: используют и seed.ts (разработка), и demo-seed.ts (демо на проде)
+// Shared tag list used by both seed.ts (dev) and demo-seed.ts (demo on prod)
 export const tags = [
   { slug: 'romance', name: 'Romance' },
   { slug: 'loneliness', name: 'Loneliness' },
@@ -23,7 +23,7 @@ export const tags = [
   { slug: 'travel', name: 'Travel' },
   { slug: 'letters', name: 'Letters' },
   { slug: 'insomnia', name: 'Insomnia' },
-  // Время суток, погода, времена года
+  // Time of day, weather, seasons
   { slug: 'night', name: 'Night' },
   { slug: 'morning', name: 'Morning' },
   { slug: 'rain', name: 'Rain' },
@@ -31,7 +31,7 @@ export const tags = [
   { slug: 'spring', name: 'Spring' },
   { slug: 'autumn', name: 'Autumn' },
   { slug: 'winter', name: 'Winter' },
-  // Формы
+  // Forms
   { slug: 'haiku', name: 'Haiku' },
   { slug: 'free-verse', name: 'Free verse' },
 ];

@@ -2,9 +2,9 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { backendHeaders } from "../../auth/client-headers";
 
-// Скачать все свои стихи одним Markdown-файлом.
-// Свой обработчик, а не общий прокси app/api/[...path]: прокси пересылает только Content-Type,
-// а здесь нужен ещё Content-Disposition — по нему браузер сохраняет файл под именем poems.md.
+// Download all of the user's poems as one Markdown file.
+// Own handler because the generic proxy only forwards Content-Type, and we also need
+// Content-Disposition so the browser saves the file as poems.md.
 export async function GET(request: Request) {
   const token = (await cookies()).get("accessToken")?.value;
   if (!token) {

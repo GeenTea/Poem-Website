@@ -6,7 +6,7 @@ import { NotificationsModule } from 'src/notifications/notifications.module';
 import { ModerationModule } from 'src/moderation/moderation.module';
 
 @Module({
-  // ModerationModule — журнал: удаление чужого комментария модератором записывается туда
+  // ModerationModule is the log: a moderator deleting someone's comment is recorded there
   imports: [PrismaModule, NotificationsModule, ModerationModule],
   controllers: [CommentsController],
   providers: [CommentsService],

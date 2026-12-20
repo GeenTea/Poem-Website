@@ -8,15 +8,15 @@ type HeaderProps = {
   user?: User | null;
 };
 
-// Пока на телефоне открыт поиск (у формы есть data-open), остальные элементы шапки прячутся,
-// а поле занимает всю ширину. group/nav — на <nav>, has-[...] — «если внутри есть такая форма».
+// While the mobile search is open (form has data-open), hide the other header items
+// so the field takes the full width. group/nav is on <nav>; has-[...] matches that form inside.
 const hideWhileSearching = "max-sm:group-has-[form[data-open]]/nav:hidden";
 
 export function Header({ user }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
       <nav className="glass-bar group/nav mx-auto flex max-w-6xl items-center gap-3 rounded-2xl px-3 py-2.5 sm:gap-6 sm:px-4 sm:py-3">
-        {/* Логотип. min-w-0 + truncate: на узком экране название сжимается, а не выталкивает кнопки */}
+        {/* min-w-0 + truncate: on narrow screens the title shrinks instead of pushing buttons out */}
         <Link
           href="/"
           className={`focus-ring flex min-w-0 items-center gap-3 rounded-xl ${hideWhileSearching}`}
@@ -29,7 +29,6 @@ export function Header({ user }: HeaderProps) {
           </span>
         </Link>
 
-        {/* Действия справа */}
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 max-sm:group-has-[form[data-open]]/nav:flex-1">
           <HeaderSearch />
 
@@ -44,7 +43,7 @@ export function Header({ user }: HeaderProps) {
                 <span className="hidden sm:inline">Write</span>
               </Link>
 
-              {/* Колокольчик (только ПК) и аватар — внутри UserMenu: у них общий счётчик уведомлений */}
+              {/* Bell (desktop only) and avatar live in UserMenu: they share the unread count */}
               <div className={`shrink-0 ${hideWhileSearching}`}>
                 <UserMenu user={user} />
               </div>

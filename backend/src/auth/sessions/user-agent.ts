@@ -1,5 +1,5 @@
-// Простой разбор User-Agent без библиотек: «Chrome on Windows», «Safari on iPhone».
-// Порядок проверок важен: строка Edge содержит и «Chrome», и «Safari», а Chrome — «Safari».
+// Simple User-Agent parsing without libraries: "Chrome on Windows", "Safari on iPhone".
+// Check order matters: an Edge string contains both "Chrome" and "Safari", and Chrome's contains "Safari".
 
 const BROWSERS: [RegExp, string][] = [
     [/Edg(e|A|iOS)?\//, 'Edge'],

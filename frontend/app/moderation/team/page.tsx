@@ -86,8 +86,8 @@ export default async function TeamPage(props: PageProps<"/moderation/team">) {
     const pageNumber = Number(searchParams.page);
     const page = Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
 
-    // Без поиска — только команда (модераторы и админы). С поиском — все пользователи,
-    // чтобы найти человека и назначить его модератором
+    // No search: team only (moderators and admins). With search: all users,
+    // so you can find someone and make them a moderator
     const { items, total, limit } = await searchUsers({ q, page, roles: q ? undefined : ["MODERATOR", "ADMIN"] });
     
     return (
@@ -120,7 +120,7 @@ export default async function TeamPage(props: PageProps<"/moderation/team">) {
       {items.length === 0 ? (
         <p className="mt-6 break-words py-6 text-center text-sm text-ink-muted">
           {page > 1 && total > 0 ? (
-            // Страница за пределами списка (старая ссылка): ведём на первую
+            // Page is past the end of the list (old link): send to the first page
             <Link href={teamHref(q)} className="focus-ring rounded text-berry hover:underline">
               Back to the first page
             </Link>

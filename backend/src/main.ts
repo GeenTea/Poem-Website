@@ -1,4 +1,4 @@
-// Первым делом — .env: модули ниже читают process.env (в CommonJS require выполняются по порядку)
+// .env goes first: the modules below read process.env (CommonJS requires run in order)
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
@@ -11,26 +11,26 @@ import { env } from 'node:process';
 import type { ServerResponse } from 'node:http';
 
 async function bootstrap() {
-  // Проверяем JWT_SECRET до создания приложения: нет секрета (или он короткий в production) —
-  // сервер не стартует, а не падает потом на первом входе
+  // Check JWT_SECRET before creating the app: a missing secret (or a short one in production)
+  // stops the server at startup instead of failing later on the first login
   getJwtSecret();
 
-  // NestExpressApplication — чтобы был useStaticAssets
+  // NestExpressApplication gives us useStaticAssets
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // На Railway перед приложением ровно один прокси (edge), он дописывает адрес клиента
-  // в X-Forwarded-For. 'trust proxy' = 1 — доверяем только этому одному звену: req.ip
-  // станет адресом, с которого пришли на edge (Vercel или клиент), а то, что клиент сам
-  // написал в X-Forwarded-For, игнорируется. Без этого req.ip у всех был бы адрес прокси
-  // Railway, и лимиты запросов срабатывали бы на всех сразу. Локально прокси нет — ни на что не влияет.
+  // On Railway there is exactly one proxy (edge) in front of the app, and it appends the client address
+  // to X-Forwarded-For. 'trust proxy' = 1 trusts only that hop: req.ip becomes the address that
+  // reached the edge (Vercel or the client), and anything the client wrote in X-Forwarded-For is ignored.
+  // Without it req.ip would be Railway's proxy address for everyone and rate limits would hit all users at once.
+  // Locally there is no proxy, so this has no effect.
   app.set('trust proxy', 1);
 
-  // Не сообщаем, что сервер на Express (helmet тоже убирает этот заголовок)
+  // Don't advertise Express (helmet also removes this header)
   app.disable('x-powered-by');
 
-  // Заголовки безопасности. Бэкенд отдаёт только JSON и картинки, поэтому CSP максимально строгий.
-  // crossOriginResourcePolicy: 'cross-origin' — аватары с /uploads загружает сайт с другого домена
-  // (сервер Next и next/image); со значением по умолчанию 'same-origin' браузер мог бы их заблокировать.
+  // Security headers. The backend serves only JSON and images, so the CSP is as strict as possible.
+  // crossOriginResourcePolicy: 'cross-origin' because the site loads /uploads avatars from another domain
+  // (Next server and next/image); the default 'same-origin' could make browsers block them.
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -46,8 +46,8 @@ async function bootstrap() {
     }),
   );
 
-  // Загруженные файлы (аватары): backend/uploads/... → http://localhost:3001/uploads/...
-  // nosniff — браузер не будет «угадывать» тип файла (картинку не исполнит как HTML/JS)
+  // Uploaded files (avatars): backend/uploads/... -> http://localhost:3001/uploads/...
+  // nosniff stops browsers from guessing the file type (an image won't be executed as HTML/JS)
   app.useStaticAssets(UPLOADS_DIR, {
     prefix: '/uploads/',
     index: false,

@@ -10,8 +10,8 @@ type RoleButtonProps = {
 };
 
 /**
- * Назначить / снять модератора (только для админа, страница Team).
- * Роль не храним в состоянии: после router.refresh() сервер сам пришлёт новое isModerator.
+ * Grant / revoke moderator (admin only, Team page).
+ * Role isn't kept in state: router.refresh() brings a fresh isModerator from the server.
  */
 export function RoleButton({ userId, isModerator }: RoleButtonProps) {
   const router = useRouter();
@@ -21,7 +21,7 @@ export function RoleButton({ userId, isModerator }: RoleButtonProps) {
 
   async function toggleRole() {
     setError(null);
-    // Снятие роли — спрашиваем ДО запроса: «Отмена» должна отменять само действие
+    // Ask before the request when revoking, so Cancel really cancels the action
     if (isModerator && !confirm("Remove the moderator role from this user?")) return;
 
     const nextRole: Exclude<Role, "ADMIN"> = isModerator ? "USER" : "MODERATOR";

@@ -1,17 +1,17 @@
 import { basename, join } from 'path';
 
-// Папка для загруженных файлов: backend/uploads (сервер запускается из папки backend).
-// Раздаётся как статика по адресу /uploads/... (см. main.ts).
+// Folder for uploaded files: backend/uploads (the server runs from the backend folder).
+// Served statically at /uploads/... (see main.ts).
 export const UPLOADS_DIR = join(process.cwd(), 'uploads');
 export const AVATARS_DIR = join(UPLOADS_DIR, 'avatars');
 
-// Публичный путь, который хранится в БД: /uploads/avatars/<file>
+// Public path stored in the DB: /uploads/avatars/<file>
 export const AVATAR_URL_PREFIX = '/uploads/avatars/';
 
 /**
- * Путь к файлу аватара пользователя на диске — только если файл точно его: лежит в нашей папке
- * и назван `${userId}-<случайное>.<ext>` (так его называет UsersService.updateMyAvatar).
- * Чужой или подставленный avatarUrl → null, такой файл удалять нельзя.
+ * Disk path of a user's avatar file, only if the file is definitely theirs: it's in our folder
+ * and named `${userId}-<random>.<ext>` (as UsersService.updateMyAvatar names it).
+ * A foreign or forged avatarUrl returns null, and such a file must never be deleted.
  */
 export function ownAvatarPath(
   avatarUrl: string | null | undefined,

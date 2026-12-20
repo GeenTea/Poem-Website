@@ -6,7 +6,7 @@ export type NotificationType =
   | "FOLLOW"
   | "REPORT_CREATED";
 
-/** Уведомление в том виде, как его отдаёт NestJS (`GET /notifications`). */
+/** Notification as returned by NestJS (`GET /notifications`). */
 export interface AppNotification {
   id: string;
   type: NotificationType;
@@ -24,7 +24,7 @@ export interface AppNotification {
     id: string;
     reason: string;
     type: "COMMENT" | "POEM" | "USER";
-    /** На кого жалоба (автор комментария/стиха или сам пользователь) */
+    /** Report target (comment/poem author or the user itself) */
     targetUser: { username: string; displayName: string | null };
   } | null;
 }

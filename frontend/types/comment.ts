@@ -5,7 +5,7 @@ export interface CommentAuthor {
   avatarUrl?: string | null;
 }
 
-/** Комментарий в том виде, как его отдаёт NestJS (`/poems/:poemId/comments`). */
+/** Comment as returned by NestJS (`/poems/:poemId/comments`). */
 export interface PoemComment {
   id: string;
   content: string;
@@ -18,7 +18,7 @@ export interface PoemComment {
   _count?: { replies: number };
 }
 
-/** Текущий пользователь (ответ `/auth/me`). */
+/** Current user (response of `/auth/me`). */
 export interface CommentViewer extends CommentAuthor {
   id: string;
   role?: "USER" | "MODERATOR" | "ADMIN";

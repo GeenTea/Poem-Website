@@ -12,7 +12,7 @@ const MAX_TAGS_PER_POEM = 5;
 export class TagsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Все доступные теги (для выпадающего списка на фронте)
+  // All available tags (for the dropdown on the frontend)
   async getAllTags() {
     return this.prisma.tag.findMany({
       orderBy: { name: 'asc' },
@@ -20,18 +20,18 @@ export class TagsService {
         id: true,
         slug: true,
         name: true,
-        _count: { select: { poems: true } }, // сколько стихов с этим тегом
+        _count: { select: { poems: true } }, // number of poems with this tag
       },
     });
   }
 
-  // Добавить теги к стиху
+  // Add tags to a poem
   async addTagsToPoem(currentUserId: string, poemId: string, slugs: string[]) {
     await this.ensurePoemOwner(currentUserId, poemId);
 
     const uniqueSlugs = [...new Set(slugs)];
 
-    // Проверяем, что все теги существуют
+    // Check that all tags exist
     const tags = await this.prisma.tag.findMany({
       where: { slug: { in: uniqueSlugs } },
       select: { id: true, slug: true },
@@ -44,7 +44,7 @@ export class TagsService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      // Какие теги уже есть у стиха
+      // Tags the poem already has
       const existing = await tx.poemTag.findMany({
         where: { poemId },
         select: { tagId: true },
@@ -68,7 +68,7 @@ export class TagsService {
     return this.getPoemTags(poemId);
   }
 
-  // Убрать один тег у стиха
+  // Remove one tag from a poem
   async removeTagFromPoem(currentUserId: string, poemId: string, slug: string) {
     await this.ensurePoemOwner(currentUserId, poemId);
 
@@ -83,8 +83,8 @@ export class TagsService {
     return this.getPoemTags(poemId);
   }
 
-  // Публичный GET /poems/:id/tags: только опубликованный стих незабаненного автора.
-  // Черновик/скрытый/стих забаненного → 404 (автор видит свои теги в GET /poems/:id/private)
+  // Public GET /poems/:id/tags: only a published poem by a non-banned author.
+  // A draft/hidden poem or one by a banned user gives 404 (authors see their own tags in GET /poems/:id/private)
   async getPublicPoemTags(poemId: string) {
     const poem = await this.prisma.poem.findFirst({
       where: { id: poemId, status: 'PUBLISHED', author: { bannedAt: null } },
@@ -96,7 +96,7 @@ export class TagsService {
     return this.getPoemTags(poemId);
   }
 
-  // Теги конкретного стиха (без проверки доступа — для ответа автору после правки)
+  // Tags of a specific poem (no access check; used for the reply to the author after an edit)
   private async getPoemTags(poemId: string) {
     const rows = await this.prisma.poemTag.findMany({
       where: { poemId },

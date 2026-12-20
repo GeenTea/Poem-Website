@@ -17,7 +17,7 @@ import { normalizeEmailTransform } from 'src/common/email';
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-// Смена пароля: сначала текущий, потом новый (правила как при регистрации)
+// Password change: current password first, then the new one (same rules as registration)
 export class ChangePasswordDto {
   @IsString()
   @IsNotEmpty()
@@ -37,27 +37,27 @@ export class ChangeUsernameDto {
   username!: string;
 }
 
-// Шаг 2 смены почты: код из письма
+// Email change step 2: the code from the email
 export class VerifyEmailCodeDto {
   @Transform(trim)
   @Matches(/^\d{6}$/, { message: 'Code must be 6 digits' })
   code!: string;
 }
 
-// Шаг 3: новая почта + токен, полученный за верный код
+// Step 3: new email plus the token received for the correct code
 export class ChangeEmailDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   emailToken!: string;
 
-  @Transform(normalizeEmailTransform) // без пробелов и в нижнем регистре
+  @Transform(normalizeEmailTransform) // trimmed and lowercase
   @IsEmail()
   @MaxLength(254)
   newEmail!: string;
 }
 
-// Удаление аккаунта: подтверждаем паролем
+// Account deletion: confirmed with the password
 export class DeleteAccountDto {
   @IsString()
   @IsNotEmpty()

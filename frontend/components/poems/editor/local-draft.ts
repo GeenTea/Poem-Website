@@ -1,5 +1,5 @@
-// Черновик нового стиха в localStorage браузера (автосохранение на странице /poems/new).
-// Только для браузера: вызывать из обработчиков событий, таймеров и эффектов, не во время рендера.
+// New-poem draft in the browser's localStorage (autosave on /poems/new).
+// Browser only: call from event handlers, timers and effects, not during render.
 
 const STORAGE_KEY = "poem-draft:new";
 
@@ -8,7 +8,7 @@ export interface LocalDraft {
   content: string;
   tagSlugs: string[];
   keepDraft: boolean;
-  /** ISO-дата последнего автосохранения */
+  /** ISO date of the last autosave */
   savedAt: string;
 }
 
@@ -26,10 +26,10 @@ export function readLocalDraft(): LocalDraft | null {
       keepDraft: data.keepDraft !== false,
       savedAt: typeof data.savedAt === "string" ? data.savedAt : new Date().toISOString(),
     };
-    // Пустой черновик восстанавливать незачем
+    // No point restoring an empty draft
     return draft.title.trim() || draft.content.trim() ? draft : null;
   } catch {
-    // Повреждённые данные или запрещённый доступ к хранилищу (приватный режим)
+    // Corrupt data or blocked storage access (private mode)
     return null;
   }
 }
@@ -47,6 +47,6 @@ export function clearLocalDraft() {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // нечего делать — хранилище недоступно
+    // nothing to do: storage is unavailable
   }
 }

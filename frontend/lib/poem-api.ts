@@ -1,5 +1,5 @@
-// Серверные запросы к NestJS (Server Components). В браузере не используется —
-// для изменений из браузера есть lib/poems-client-api.ts.
+// Server-side requests to NestJS (Server Components). Not used in the browser;
+// mutations from the browser go through lib/poems-client-api.ts.
 import { requestBackendHeaders } from "@/lib/backend-request-headers";
 import type { PoemStatus } from "@/types/poem";
 import type { AuthorProfile, FollowUser } from "@/types/user";
@@ -35,7 +35,7 @@ export interface TagDto{
 export interface PoemFilters {
   tag?: string;
   q?: string;
-  /** username автора */
+  /** author's username */
   author?: string;
 }
 
@@ -51,9 +51,9 @@ export class ApiError extends Error{
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
 
 /**
- * Публичные данные кэшируются на 60 с и помечены тегом "poems".
- * Прокси app/api/[...path] сбрасывает этот тег после любого изменения стихов,
- * поэтому лента обновляется сразу, а не через минуту.
+ * Public data is cached for 60 s and tagged "poems".
+ * The app/api/[...path] proxy invalidates this tag after any poem change,
+ * so the feed updates right away instead of a minute later.
  */
 async function request<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 60, tags: ["poems"] } });
@@ -63,7 +63,7 @@ async function request<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-/** Приватные данные (свои стихи, черновики) — с токеном и без кэша. */
+/** Private data (own poems, drafts): with the token, no caching. */
 async function requestWithToken<T>(path: string, token: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}`, ...(await requestBackendHeaders()) },
@@ -86,17 +86,17 @@ export function fetchPoems({tag, q, author} : PoemFilters = {}) {
   return request<PoemDto[]>(`/poems/findall${query ? `?${query}` : "" }`);
 }
 
-/** Только опубликованный стих; иначе 404 */
+/** Published poems only; otherwise 404 */
 export function fetchPoemById(id: string) {
   return request<PoemDto>(`/poems/findPoem/${encodeURIComponent(id)}`);
 }
 
-/** Черновик/скрытый стих: автору — любой статус, модератору — скрытый. Иначе 404 */
+/** Draft/hidden poem: any status for the author, hidden ones for moderators. Otherwise 404 */
 export function fetchPrivatePoem(id: string, token: string) {
   return requestWithToken<PoemDto>(`/poems/${encodeURIComponent(id)}/private`, token);
 }
 
-/** Все стихи текущего пользователя любого статуса */
+/** All poems of the current user, any status */
 export function fetchMyPoems(token: string) {
   return requestWithToken<PoemDto[]>("/poems/mine", token);
 }
@@ -105,7 +105,7 @@ export function fetchTags(){
   return request<TagDto[]>("/tags")
 }
 
-/** Публичный профиль автора. Без кэша: число подписчиков меняется после каждой подписки */
+/** Public author profile. Not cached: the follower count changes with every follow */
 export async function fetchAuthorProfile(username: string) {
   const path = `/users/${encodeURIComponent(username)}/profile`;
   const res = await fetch(`${API_URL}${path}`, { headers: await requestBackendHeaders(), cache: "no-store" });
@@ -113,7 +113,7 @@ export async function fetchAuthorProfile(username: string) {
   return res.json() as Promise<AuthorProfile>;
 }
 
-/** Подписчики (followers) или подписки (following) пользователя. Без кэша: меняются после каждой подписки */
+/** Followers or following of a user. Not cached: changes with every follow */
 export async function fetchFollowList(userId: string, kind: "followers" | "following") {
   const path = `/users/${encodeURIComponent(userId)}/${kind}`;
   const res = await fetch(`${API_URL}${path}`, { headers: await requestBackendHeaders(), cache: "no-store" });
@@ -121,12 +121,12 @@ export async function fetchFollowList(userId: string, kind: "followers" | "follo
   return res.json() as Promise<FollowUser[]>;
 }
 
-/** Подписан ли текущий пользователь на автора */
+/** Whether the current user follows the author */
 export function fetchIsFollowing(authorId: string, token: string) {
   return requestWithToken<{ following: boolean }>(`/users/${encodeURIComponent(authorId)}/follow`, token);
 }
 
-/** Лайкнул ли текущий пользователь стих */
+/** Whether the current user liked the poem */
 export function fetchIsLiked(poemId: string, token: string) {
   return requestWithToken<{ liked: boolean }>(`/poems/${encodeURIComponent(poemId)}/likes/me`, token);
 }

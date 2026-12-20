@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { backendHeaders } from "./app/api/auth/client-headers";
 
-// Next 16: этот файл (раньше middleware.ts) выполняется на сервере ДО страницы или route handler.
-// Задача — незаметно обновлять accessToken: он живёт 1 час, а refreshToken — 30 дней.
-// Если accessToken нет или он вот-вот истечёт, берём новый у бэкенда (POST /auth/refresh).
+// Next 16: this file (formerly middleware.ts) runs on the server BEFORE the page or route handler.
+// It silently refreshes the accessToken: it lives 1 hour, the refreshToken 30 days.
+// If the accessToken is missing or about to expire, we get a new one from the backend (POST /auth/refresh).
 
 const API_URL = process.env.API_URL ?? "http://localhost:3001";
-const REFRESH_MARGIN_SECONDS = 60; // обновляем заранее, за минуту до конца
+const REFRESH_MARGIN_SECONDS = 60; // refresh a minute early
 
 const cookieBase = {
   httpOnly: true,
@@ -15,23 +15,23 @@ const cookieBase = {
   path: "/",
 };
 
-/** true, если токена нет или он истекает в ближайшую минуту. Подпись не проверяем — это делает бэкенд */
+/** true if the token is missing or expires within the next minute. Signature is not checked here, the backend does that */
 function needsRefresh(token: string | undefined): boolean {
   if (!token) return true;
   try {
-    // JWT = header.payload.signature; payload — JSON в base64url
+    // JWT = header.payload.signature; payload is base64url JSON
     const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
     const { exp } = JSON.parse(atob(padded)) as { exp?: unknown };
     return typeof exp !== "number" || exp - Date.now() / 1000 < REFRESH_MARGIN_SECONDS;
   } catch {
-    return true; // испорченный токен — пробуем обновить
+    return true; // malformed token, try to refresh
   }
 }
 
 /**
- * Продолжить запрос с изменёнными cookie: заголовок Cookie переписываем, чтобы страница /
- * route handler В ЭТОМ ЖЕ запросе через cookies() увидели уже новый токен (или его отсутствие).
+ * Continue the request with modified cookies. We rewrite the Cookie header so the page /
+ * route handler sees the new token (or none) via cookies() in this same request.
  */
 function continueWithCookies(request: NextRequest) {
   const headers = new Headers(request.headers);
@@ -46,7 +46,7 @@ function continueWithCookies(request: NextRequest) {
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-// Единственный маршрут, который принимает файл (multipart/form-data), — загрузка аватара
+// The only route that accepts a file (multipart/form-data) is the avatar upload
 const MULTIPART_PATHS = new Set(["/api/users/me/avatar"]);
 
 function forbidden(message: string) {
@@ -54,14 +54,14 @@ function forbidden(message: string) {
 }
 
 /**
- * Защита от CSRF для изменяющих запросов к /api/* (вход, регистрация, удаление и т.п.).
- * Чужой сайт может отправить <form method="post" action="https://наш-сайт/api/auth/login">,
- * и браузер выполнит её. Такую форму отличают два признака:
- * 1) заголовок Origin с чужим доменом (браузер ставит его сам, подделать нельзя);
- * 2) Content-Type: обычная HTML-форма умеет только text/plain, urlencoded и multipart,
- *    а наши клиенты шлют application/json (его чужой сайт без разрешения CORS отправить не может).
- * Server Actions (app/settings/actions.ts) идут POST-ом на адрес страницы, а не на /api, — их это не касается.
- * Возвращает ответ 403 или null, если запрос в порядке.
+ * CSRF protection for state-changing /api/* requests (login, register, delete, etc.).
+ * Another site can submit <form method="post" action="https://our-site/api/auth/login"> and the
+ * browser will send it. Such a form is recognisable by two things:
+ * 1) an Origin header with a foreign domain (set by the browser, can't be forged);
+ * 2) Content-Type: a plain HTML form can only send text/plain, urlencoded or multipart,
+ *    while our clients send application/json, which a foreign site can't send without CORS approval.
+ * Server Actions (app/settings/actions.ts) POST to the page URL, not /api, so they are not affected.
+ * Returns a 403 response, or null if the request is fine.
  */
 function checkCsrf(request: NextRequest): NextResponse | null {
   if (!UNSAFE_METHODS.has(request.method)) return null;
@@ -70,12 +70,12 @@ function checkCsrf(request: NextRequest): NextResponse | null {
   if (origin) {
     let originHost: string;
     try {
-      // "null" (sandbox-iframe, file://) не разбирается как URL — тоже отказ
+      // "null" (sandboxed iframe, file://) doesn't parse as a URL; reject that too
       originHost = new URL(origin).host;
     } catch {
       return forbidden("Cross-origin request blocked");
     }
-    // Хост, на который пришёл запрос (на Vercel за прокси он может быть в X-Forwarded-Host)
+    // Host the request was sent to (behind Vercel's proxy it may be in X-Forwarded-Host)
     const hosts = new Set(
       [request.nextUrl.host, request.headers.get("host"), request.headers.get("x-forwarded-host")].filter(
         (host): host is string => Boolean(host),
@@ -84,7 +84,7 @@ function checkCsrf(request: NextRequest): NextResponse | null {
     if (!hosts.has(originHost)) return forbidden("Cross-origin request blocked");
   }
 
-  // Запросы без тела (выход, лайк, DELETE) Content-Type не нужен
+  // Requests without a body (logout, like, DELETE) don't need a Content-Type
   const length = request.headers.get("content-length");
   const hasBody = (length !== null && length !== "0") || request.headers.has("transfer-encoding");
   if (!hasBody) return null;
@@ -100,17 +100,17 @@ function checkCsrf(request: NextRequest): NextResponse | null {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Защита /api от CSRF — до всего остального
+  // CSRF check for /api comes first
   if (pathname.startsWith("/api/")) {
     const blocked = checkCsrf(request);
     if (blocked) return blocked;
-    // Аватары публичные — обновлять ради них токен незачем
+    // Avatars are public, no point refreshing the token for them
     if (pathname.startsWith("/api/uploads/")) return NextResponse.next();
   }
 
   const refreshToken = request.cookies.get("refreshToken")?.value;
 
-  // Гость, или токен ещё свежий — ничего не делаем (никаких запросов к бэкенду)
+  // Guest, or token still fresh: do nothing (no backend calls)
   if (!refreshToken || !needsRefresh(request.cookies.get("accessToken")?.value)) {
     return NextResponse.next();
   }
@@ -124,7 +124,7 @@ export async function proxy(request: NextRequest) {
       cache: "no-store",
     });
   } catch (error) {
-    // Бэкенд недоступен — не выкидываем пользователя, просто идём дальше
+    // Backend is down: don't log the user out, just carry on
     console.error("Token refresh failed:", error);
     return NextResponse.next();
   }
@@ -138,8 +138,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (res.status === 401 || res.status === 403) {
-    // Сессия закрыта или истекла (401) либо аккаунт забанен (403) — пользователь становится гостем.
-    // Cookie стираем, иначе каждый следующий запрос снова пытался бы обновить токен
+    // Session closed or expired (401), or account banned (403): the user becomes a guest.
+    // Clear the cookies, otherwise every following request would try to refresh again
     request.cookies.delete("accessToken");
     request.cookies.delete("refreshToken");
     const response = continueWithCookies(request);
@@ -148,14 +148,14 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Другая ошибка бэкенда (500 и т.п.) — оставляем cookie как есть
+  // Other backend error (500 etc.): leave the cookies as they are
   return NextResponse.next();
 }
 
 export const config = {
-  // Все страницы, кроме статики Next, картинок и файлов с расширением (favicon.ico, *.svg …).
-  // В строке нужны двойные слэши: "\\." — это regex \. (точка). Раньше было "\." — JS превращал
-  // его в обычную точку, и под исключение попадали пути вроде /poems/new.
-  // Второй шаблон — весь /api целиком (даже /api/...file.ext): там работает защита от CSRF.
+  // All pages except Next static files, images and files with an extension (favicon.ico, *.svg ...).
+  // The string needs double backslashes: "\\." is the regex \. (a dot). A single "\." was turned by JS
+  // into a plain dot, so paths like /poems/new fell under the exclusion.
+  // The second pattern is all of /api (even /api/...file.ext), where the CSRF check runs.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.\\w+$).*)", "/api/:path*"],
 };

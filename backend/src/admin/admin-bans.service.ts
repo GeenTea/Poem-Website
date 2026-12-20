@@ -10,11 +10,11 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { ModerationLogService } from 'src/moderation/moderation-log.service';
 
 export interface BanOptions {
-    /** Бан по жалобе — id жалобы попадёт в журнал */
+    /** Set when the ban comes from a report, so the report id lands in the log */
     reportId?: string | null;
     /**
-     * Транзакция вызывающего кода (например, разбор жалобы). Если передана — бан выполняется
-     * внутри неё и откатится вместе с ней; если нет — открываем свою транзакцию.
+     * Caller's transaction (e.g. report resolution). If given, the ban runs inside it and rolls back with it;
+     * otherwise we open our own transaction.
      */
     tx?: Prisma.TransactionClient;
 }
@@ -22,9 +22,9 @@ export interface BanOptions {
 const banResultSelect = { id: true, username: true, bannedAt: true } as const;
 
 /**
- * Бан и разбан (docs/plans/moderation-admin-plan.md, часть A).
- * Кто кого: модератор — только USER; админ — USER и MODERATOR; ADMIN не банит никто; себя — нельзя.
- * Сервис экспортируется из AdminModule: разбор жалоб (часть B) зовёт ban() в своей транзакции.
+ * Ban and unban.
+ * Hierarchy: a moderator can ban only USER; an admin can ban USER and MODERATOR; nobody bans an ADMIN or themselves.
+ * Exported from AdminModule so report resolution can call ban() inside its own transaction.
  */
 @Injectable()
 export class AdminBansService {
@@ -38,14 +38,14 @@ export class AdminBansService {
             await this.assertCanModerate(tx, actorId, targetId, 'ban');
 
             const now = new Date();
-            // bannedAt: null в условии — защита от двойного бана (в т.ч. двух запросов одновременно)
+            // bannedAt: null in the condition guards against a double ban (including two concurrent requests)
             const { count } = await tx.user.updateMany({
                 where: { id: targetId, bannedAt: null },
                 data: { bannedAt: now, bannedById: actorId, banReason: reason },
             });
             if (count === 0) throw new ConflictException('This user is already banned');
 
-            // Выкидываем со всех устройств: refresh больше не сработает, access-токен отсечёт AuthGuard
+            // Log the user out everywhere: refresh stops working and AuthGuard rejects the access token
             await tx.session.updateMany({
                 where: { userId: targetId, revokedAt: null },
                 data: { revokedAt: now },
@@ -78,7 +78,7 @@ export class AdminBansService {
         });
     }
 
-    /** Правила «кто кого» (одинаковые для бана и разбана). Роль читаем из БД — она могла измениться */
+    /** Shared "who can act on whom" rules for ban and unban. The role is read from the DB because it may have changed */
     private async assertCanModerate(
         tx: Prisma.TransactionClient,
         actorId: string,
@@ -89,7 +89,7 @@ export class AdminBansService {
             throw new BadRequestException(`You cannot ${verb} yourself`);
         }
 
-        // Последовательно, не Promise.all: запросы одной транзакции всё равно идут по одному соединению
+        // Sequential, not Promise.all: queries in one transaction share a single connection anyway
         const actor = await tx.user.findUnique({ where: { id: actorId }, select: { role: true } });
         const target = await tx.user.findUnique({ where: { id: targetId }, select: { role: true } });
         if (!target) throw new NotFoundException('User not found');

@@ -19,8 +19,8 @@ type Props = { profile: MyProfile };
 type Field = "name" | "bio" | null;
 
 /**
- * Редактор своего профиля: аватар, отображаемое имя, bio.
- * Поля меняются по карандашу, а сохраняется всё сразу кнопкой Save внизу.
+ * Editor for your own profile: avatar, display name, bio.
+ * Fields are edited via the pencil; everything is saved at once with the Save button.
  */
 export function ProfileEditor({ profile }: Props) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function ProfileEditor({ profile }: Props) {
   const [bio, setBio] = useState(initialBio);
   const [editing, setEditing] = useState<Field>(null);
 
-  // Новый аватар: сам файл (уйдёт на сервер при Save) и временная ссылка для превью
+  // New avatar: the file (uploaded on Save) and a temporary URL for the preview
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -49,13 +49,13 @@ export function ProfileEditor({ profile }: Props) {
     trimmedName.length <= DISPLAY_NAME_MAX_LENGTH &&
     trimmedBio.length <= BIO_MAX_LENGTH;
 
-  // Превью — это blob:-ссылка в памяти браузера. Освобождаем её при уходе со страницы
+  // The preview is an in-memory blob: URL; revoke it when leaving the page
   const previewRef = useRef<string | null>(null);
   useEffect(() => () => {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
 
-  // Предупреждение при закрытии вкладки с несохранёнными изменениями
+  // Warn on closing the tab with unsaved changes
   useEffect(() => {
     if (!dirty || pending) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -65,10 +65,10 @@ export function ProfileEditor({ profile }: Props) {
 
   function pickAvatar(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    e.target.value = ""; // чтобы можно было выбрать тот же файл ещё раз
+    e.target.value = ""; // lets the same file be picked again
     if (!file) return;
 
-    // Быстрая проверка в браузере; настоящая — на сервере (по содержимому файла)
+    // Quick client-side check; the real one is on the server (by file contents)
     if (!AVATAR_TYPES.includes(file.type)) {
       setError("Please choose a JPG, PNG or WebP image.");
       return;
@@ -99,14 +99,14 @@ export function ProfileEditor({ profile }: Props) {
         });
       }
       router.push(`/authors/${profile.username}`);
-      router.refresh(); // обновить шапку (аватар/имя в меню) и профиль
+      router.refresh(); // refresh the header (avatar/name in the menu) and the profile
     } catch (err) {
       setError(profileErrorMessage(err));
       setPending(false);
     }
   }
 
-  // Enter — закончить правку поля (для bio — Ctrl/Cmd+Enter), Esc — вернуть как было
+  // Enter finishes editing a field (Ctrl/Cmd+Enter for bio); Esc reverts
   function fieldKeys(field: "name" | "bio") {
     return (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const finish = field === "name" ? e.key === "Enter" : e.key === "Enter" && (e.metaKey || e.ctrlKey);
@@ -137,7 +137,6 @@ export function ProfileEditor({ profile }: Props) {
         </Link>
       </div>
 
-      {/* ---------- Аватар: затемнение + иконка по центру ---------- */}
       <div className="mt-6 flex flex-col items-center">
         <button
           type="button"
@@ -147,7 +146,7 @@ export function ProfileEditor({ profile }: Props) {
           className="focus-ring group relative size-20 overflow-hidden rounded-full ring-1 ring-[var(--glass-border)]"
         >
           {avatarPreview ? (
-            // blob:-ссылку оптимизировать нечего — unoptimized
+            // nothing to optimize for a blob: URL, so unoptimized
             <Image src={avatarPreview} alt="" fill unoptimized className="object-cover" />
           ) : (
             <Avatar src={profile.avatarUrl} name={initialName} size="xl" />
@@ -171,7 +170,6 @@ export function ProfileEditor({ profile }: Props) {
         <p className="mt-1 text-sm text-ink-muted">@{profile.username}</p>
       </div>
 
-      {/* ---------- Отображаемое имя ---------- */}
       <EditableField
         label="Display name"
         editing={editing === "name"}
@@ -221,7 +219,6 @@ export function ProfileEditor({ profile }: Props) {
         />
       </EditableField>
 
-      {/* ---------- Кнопки ---------- */}
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2 border-t border-leaf/30 pt-5">
         {error && (
           <p role="alert" className="mr-auto text-sm text-berry">
@@ -247,7 +244,7 @@ export function ProfileEditor({ profile }: Props) {
   );
 }
 
-/* Поле профиля: подпись, значение и карандаш; в режиме правки — поле ввода и счётчик */
+/* Profile field: label, value and pencil; in edit mode an input and a counter */
 function EditableField({
   label,
   editing,
